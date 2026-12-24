@@ -295,6 +295,18 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .about li{display:flex;gap:10px;align-items:flex-start;color:var(--sub);font-size:.92rem;line-height:1.6;padding:6px 0}
 .about .ic{width:18px;height:18px;margin-top:3px;color:var(--muted)}
 .about b{color:var(--fg);font-weight:600}
+
+/* 고른 조건 한 줄 요약 */
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sumb{border:1px solid var(--line2);background:var(--surface);color:var(--fg);border-radius:14px;padding:9px 6px 10px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;min-width:0}
+.sumb small{font-size:.72rem;color:var(--muted);font-weight:500}
+.sumb b{font-size:.9rem;font-weight:700;letter-spacing:-0.03em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sumb:active{background:var(--soft)}
+.sumb[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.sumb[aria-expanded="true"] small{color:var(--amber)}
+.pick{border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;margin-top:-16px}
+.pick .inner .row:first-child{border-top:0}
+.btn.done{width:100%;margin-top:14px;background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 </style>
 </head>
 <body>
@@ -319,29 +331,36 @@ input[type=search]::-webkit-search-cancel-button{display:none}
     <div id="searchRes" class="results" hidden></div>
 
     <div class="pane on" id="recoWrap">
-      <section aria-label="종류">
+      <div class="sum" id="sumBar" role="group" aria-label="고른 조건">
+        <button class="sumb" type="button" data-open="kind" aria-expanded="false"><small>무엇</small><b id="sumKind"></b></button>
+        <button class="sumb" type="button" data-open="when" aria-expanded="false"><small>언제</small><b id="sumWhen"></b></button>
+        <button class="sumb" type="button" data-open="taste" aria-expanded="false"><small>취향</small><b id="sumTaste"></b></button>
+        <button class="sumb" type="button" data-open="cond" aria-expanded="false"><small>조건</small><b id="sumCond"></b></button>
+      </div>
+
+      <section class="pick" data-pick="kind" aria-label="종류" hidden>
         <h3 class="q">무엇을 할까요?</h3>
         <div class="chips" id="kindChips" role="group" aria-label="종류"></div>
       </section>
 
-      <section aria-label="날짜">
+      <section class="pick" data-pick="when" aria-label="날짜" hidden>
         <h3 class="q">언제 가세요?</h3>
         <div class="chips g2" id="presetChips"></div>
         <p class="hint" id="presetDesc"></p>
         <details class="more">
           <summary class="chev">날짜 직접 고르기</summary>
-          <div class="inner"><div class="chips" id="dayChips"></div></div>
+          <div class="inner"><div class="chips" id="dayChips"></div><button class="btn done" type="button" data-done>이 날짜로 보기</button></div>
         </details>
       </section>
 
-      <section aria-label="컨셉">
+      <section class="pick" data-pick="taste" aria-label="컨셉" hidden>
         <h3 class="q">어떤 곳이 좋아요?</h3>
         <div class="tiles" id="conceptChips" role="group" aria-label="컨셉"></div>
         <p class="hint" id="conceptDesc"></p>
       </section>
 
-      <details class="cond" id="cond">
-        <summary class="chev"><span class="ic" data-ic="sliders"></span>조건 바꾸기<i class="cnt" id="condCnt" hidden></i></summary>
+      <section class="pick" data-pick="cond" id="cond" aria-label="조건" hidden>
+        <h3 class="q">조건</h3>
         <div class="inner">
           <div class="row">
             <label class="st" for="homeSel"><span class="ic" data-ic="pin"></span>출발지</label>
@@ -354,11 +373,12 @@ input[type=search]::-webkit-search-cancel-button{display:none}
             <div class="top2"><label for="dist" id="distLab">진해에서 최대</label><span class="big"><span id="distVal">250</span><small>km</small></span></div>
             <input id="dist" type="range" min="30" max="300" step="10" value="250">
           </div>
-          <label class="row"><span class="st"><span class="ic" data-ic="bolt"></span>사이트 전기 있는 곳만</span><input type="checkbox" class="sw" id="needElec"></label>
-          <label class="row"><span class="st"><span class="ic" data-ic="car"></span>차 바로 옆 설치만</span><input type="checkbox" class="sw" id="needCar"></label>
-          <div class="row"><label class="st" for="tent"><span class="ic" data-ic="tent"></span>내 텐트 가로</label><input id="tent" type="number" inputmode="decimal" min="1" max="10" step="0.1" placeholder="4.5 m"></div>
+          <label class="row camponly"><span class="st"><span class="ic" data-ic="bolt"></span>사이트 전기 있는 곳만</span><input type="checkbox" class="sw" id="needElec"></label>
+          <label class="row camponly"><span class="st"><span class="ic" data-ic="car"></span>차 바로 옆 설치만</span><input type="checkbox" class="sw" id="needCar"></label>
+          <div class="row camponly"><label class="st" for="tent"><span class="ic" data-ic="tent"></span>내 텐트 가로</label><input id="tent" type="number" inputmode="decimal" min="1" max="10" step="0.1" placeholder="4.5 m"></div>
+          <button class="btn done" type="button" data-done>이 조건으로 보기</button>
         </div>
-      </details>
+      </section>
 
       <div class="results">
         <div id="status" class="status load" role="status">날씨를 불러오는 중이에요</div>
@@ -615,7 +635,8 @@ function haversineKm(aLat, aLon, bLat, bLon) {
   const x = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(x));
 }
-function driveMinutes(km) { return Math.round((km * 1.3 / 70) * 60 / 5) * 5; }
+// 직선거리 → 실제 길(약 1.35배), 가까울수록 시내 길이라 느리게 잡아요. 어림값이라 화면엔 '약'을 붙여요
+function driveMinutes(km) { const road = km * 1.35, speed = road < 20 ? 35 : road < 60 ? 55 : 75; return Math.max(5, Math.round((road / speed * 60 + 3) / 5) * 5); }
 function dowOf(dateStr) { return new Date(dateStr + 'T00:00:00Z').getUTCDay(); }
 function dayLabel(dateStr) { const p = dateStr.split('-').map(Number); return DOW[dowOf(dateStr)] + ' ' + p[1] + '/' + p[2]; }
 function weatherInfo(code) {
@@ -686,7 +707,7 @@ function kindOk(kind, kf) {
 // opts: { maxKm, concept, kindFilter:'tent'|'forest'|'glamp'|'all', mode:'trip'|'day'|'late', needElec, needCar, tent, filter(site) }
 // 비 예보가 있으면 어떤 컨셉이든 45점 이하로 눌러서, 비 안 오는 곳이 항상 위로 와요
 function rankSites(forecasts, sites, selectedDates, opts) {
-  const mode = opts.mode || 'trip';
+  const baseMode = opts.mode || 'trip';
   const kf = opts.kindFilter || (opts.includeGlamp ? 'all' : 'tent');
   const hasWeekday = selectedDates.some(d => { const w = dowOf(d); return w >= 1 && w <= 4; });
   const bits = selectedDates.map(seasonBit);
@@ -694,6 +715,7 @@ function rankSites(forecasts, sites, selectedDates, opts) {
   sites.forEach((s, idx) => {
     if (opts.filter && !opts.filter(s)) return;
     if (!kindOk(s.kind, kf)) return;
+    const mode = s.kind === 'picnic' ? 'day' : baseMode; // 차크닉은 며칠을 골라도 당일 기준으로 봐요
     if (s.ban && !opts.filter) return; // 야영 금지로 바뀐 곳은 추천에 안 넣고, 이름으로 찾을 때만 경고와 함께 보여줘요
     if (opts.needElec && s.elec !== 'y') return;
     if (opts.needCar && !(s.car === 'y' || s.car === 'p')) return;
@@ -731,7 +753,8 @@ function rankSites(forecasts, sites, selectedDates, opts) {
   });
   return out.sort((a, b) => b.score - a.score || a.km - b.km);
 }
-function driveText(min) { const h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m || !h ? m + '분' : ''); }
+function driveText(min) { return '약 ' + driveRaw(min); }
+function driveRaw(min) { const h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m || !h ? m + '분' : ''); }
 function weatherPhrase(r) {
   if (r.noWx) return { ic: 'calendar', t: '예보는 약 2주 전부터 나와요' };
   const maxPop = Math.max(...r.days.map(d => d.pop ?? 0));
@@ -931,11 +954,24 @@ function buildForecastUrl(sites) {
     ['진주', 35.18, 128.108], ['거제', 34.88, 128.621], ['대구', 35.871, 128.601], ['포항', 36.019, 129.343], ['광주', 35.16, 126.851], ['대전', 36.35, 127.385], ['서울', 37.566, 126.978]];
   const TOPO = '<svg viewBox="0 0 300 300" aria-hidden="true"><path d="M150 138c14-6 30 2 32 16s-10 26-26 26-28-10-26-24 8-14 20-18z"/><path d="M146 112c26-12 58 2 62 30s-18 54-50 54-56-22-52-50 18-24 40-34z"/><path d="M140 86c40-18 88 4 94 48s-28 82-76 82-84-34-78-76 26-38 60-54z"/><path d="M134 60c54-24 118 6 126 66s-38 110-102 110S46 190 54 134s34-52 80-74z"/><path d="M128 34c68-30 148 8 158 84s-48 138-128 138S18 198 28 128 70 62 128 34z"/><path d="M122 8c82-36 178 10 190 102S254 276 158 276-10 206 2 122 52 42 122 8z"/></svg>';
 
-  const state = { forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxKm: 250, concept: 'family',
+  const state = { open: null, forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxKm: 250, concept: 'family',
     needElec: false, needCar: false, kind: 'tent', tent: null, ranked: [], shown: 10, tab: 'reco', fav: [], check: {}, mine: [], q: '', wxTime: null, stale: false, canInstall: false };
-  const conceptObj = () => CONCEPTS.find(c => c.id === state.concept) || CONCEPTS[0];
+  // 지금 고를 수 있는 취향만: 단풍은 가을(9~11월)에만, 차크닉에선 가성비·편의를 숨겨요
+  function visibleConcepts() {
+    const m = parseInt(todayStr().slice(5, 7), 10), fall = m >= 9 && m <= 11, picnic = state.kind === 'picnic';
+    return CONCEPTS.filter(c => !(c.id === 'autumn' && !fall) && !(picnic && (c.id === 'value' || c.id === 'comfort')));
+  }
+  const effConcept = () => visibleConcepts().some(c => c.id === state.concept) ? state.concept : 'family';
+  const conceptObj = () => CONCEPTS.find(c => c.id === effConcept()) || CONCEPTS[0];
+  function setOpen(k) { state.open = state.open === k ? null : k; renderOpen(); }
+  function renderOpen() {
+    document.querySelectorAll('[data-pick]').forEach(e => { e.hidden = e.dataset.pick !== state.open; });
+    document.querySelectorAll('.sumb').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.open === state.open)));
+  }
+  document.querySelectorAll('.sumb').forEach(b => b.addEventListener('click', () => setOpen(b.dataset.open)));
+  document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => { state.open = null; renderOpen(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   const todayStr = () => state.dates[0] || new Date().toISOString().slice(0, 10);
-  const opts = extra => Object.assign({ maxKm: state.maxKm, concept: state.concept, kindFilter: state.kind, mode: state.mode, needElec: state.needElec, needCar: state.needCar, tent: state.tent }, extra || {});
+  const opts = extra => Object.assign({ maxKm: state.maxKm, concept: effConcept(), kindFilter: state.kind, mode: state.mode, needElec: state.kind !== 'picnic' && state.needElec, needCar: state.kind !== 'picnic' && state.needCar, tent: state.kind === 'picnic' ? null : state.tent }, extra || {});
   const persist = () => { save('camp5.days', state.selected); save('camp5.mode', state.mode); save('camp5.preset', state.preset); };
   const isFav = id => state.fav.includes(id);
 
@@ -974,7 +1010,7 @@ function buildForecastUrl(sites) {
       () => { lab.textContent = '위치 허용이 필요해요'; setTimeout(() => { lab.textContent = '내 위치'; }, 3000); },
       { timeout: 10000, maximumAge: 600000 });
   });
-  $('fromBtn').addEventListener('click', () => { const c = $('cond'); c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('fromBtn').addEventListener('click', () => { state.open = 'cond'; renderOpen(); });
 
   // ── 선택 칩 ──
   function applySelection(dates, mode, preset) { state.selected = dates; state.mode = mode; state.preset = preset || null; persist(); render(); }
@@ -992,7 +1028,7 @@ function buildForecastUrl(sites) {
     PRESETS.forEach(p => {
       const h = p.id === 'holiday' ? presetDates('holiday', state.dates, todayStr()) : null;
       const label = p.id === 'holiday' ? (h && h.label ? h.label : '연휴') : p.label;
-      pb.appendChild(chip(label, state.preset === p.id, () => applyPreset(p.id), '', p.icon));
+      pb.appendChild(chip(label, state.preset === p.id, () => { state.open = null; applyPreset(p.id); }, '', p.icon));
     });
     const cur = PRESETS.find(p => p.id === state.preset);
     $('presetDesc').textContent = state.preset === 'holiday' ? '예보는 2주 전부터 나와서, 지금은 날씨 없이 골라요' : (cur ? cur.desc : state.selected.map(dayLabel).join(', '));
@@ -1005,16 +1041,22 @@ function buildForecastUrl(sites) {
       }, 'sm' + (w === 6 || w === 0 ? ' sat' : '')));
     });
     const cb = $('conceptChips'); cb.textContent = '';
-    CONCEPTS.forEach(c => {
-      const t = el('button', 'tile'); t.type = 'button'; t.setAttribute('aria-pressed', String(state.concept === c.id));
+    visibleConcepts().forEach(c => {
+      const t = el('button', 'tile'); t.type = 'button'; t.setAttribute('aria-pressed', String(effConcept() === c.id));
       t.appendChild(icon(c.icon)); t.appendChild(el('span', '', c.label));
-      t.addEventListener('click', () => { state.concept = c.id; save('camp5.concept', c.id); state.shown = 10; render(); }); cb.appendChild(t);
+      t.addEventListener('click', () => { state.concept = c.id; save('camp5.concept', c.id); state.shown = 10; state.open = null; render(); }); cb.appendChild(t);
     });
     $('conceptDesc').textContent = conceptObj().desc;
     const kb = $('kindChips'); kb.textContent = '';
-    KINDS.forEach(k => kb.appendChild(chip(k.label, state.kind === k.id, () => { state.kind = k.id; save('camp5.kind', k.id); state.shown = 10; render(); }, '', k.icon)));
-    const n = (state.maxKm !== 250 ? 1 : 0) + (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0) + (HOME.name !== '진해' ? 1 : 0);
-    const cc = $('condCnt'); cc.hidden = n === 0; cc.textContent = String(n);
+    KINDS.forEach(k => kb.appendChild(chip(k.label, state.kind === k.id, () => { state.kind = k.id; save('camp5.kind', k.id); state.shown = 10; state.open = null; render(); }, '', k.icon)));
+    const picnic = state.kind === 'picnic';
+    document.querySelectorAll('.camponly').forEach(e => { e.hidden = picnic; });
+    const n = (state.maxKm !== 250 ? 1 : 0) + (HOME.name !== '진해' ? 1 : 0) + (picnic ? 0 : (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0));
+    $('sumKind').textContent = (KINDS.find(k => k.id === state.kind) || KINDS[0]).label;
+    $('sumWhen').textContent = state.selected.length ? dayLabel(state.selected[0]) + (state.selected.length > 1 ? '~' : '') : '고르기';
+    $('sumTaste').textContent = conceptObj().label;
+    $('sumCond').textContent = n ? n + '개 바꿈' : state.maxKm + 'km';
+    renderOpen();
   }
 
   // ── 하트(찜) · 공유 ──
@@ -1082,7 +1124,7 @@ function buildForecastUrl(sites) {
   function makeBody(r, hero) {
     const s = r.site, body = el('div', 'cbody');
     if (!hero) {
-      const wp = weatherPhrase(r), rs = el('p', 'reason'); rs.appendChild(it(wp.ic, wp.t)); rs.appendChild(el('span', 'stars', starsFor(s, state.concept))); body.appendChild(rs);
+      const wp = weatherPhrase(r), rs = el('p', 'reason'); rs.appendChild(it(wp.ic, wp.t)); rs.appendChild(el('span', 'stars', starsFor(s, effConcept()))); body.appendChild(rs);
       if (r.days.length) body.appendChild(daysStrip(r));
     }
     const feats = el('div', 'feats'), kl = KIND_LABEL[s.kind] || KIND_LABEL.camp;
@@ -1138,7 +1180,7 @@ function buildForecastUrl(sites) {
       const sb = el('div', 'scorebox'), ring = el('div', 'ring' + (t.cls === 'bad' ? ' bad' : '')), C = 2 * Math.PI * 29;
       ring.innerHTML = '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - r.score / 100)).toFixed(1) + '"/></svg>';
       ring.appendChild(el('b', '', String(r.score))); ring.setAttribute('aria-label', r.score + '점'); sb.appendChild(ring);
-      const tx = el('div'), v = el('div', 'v'); v.appendChild(document.createTextNode(t.text + ' ')); v.appendChild(el('span', 'stars', starsFor(s, state.concept))); tx.appendChild(v);
+      const tx = el('div'), v = el('div', 'v'); v.appendChild(document.createTextNode(t.text + ' ')); v.appendChild(el('span', 'stars', starsFor(s, effConcept()))); tx.appendChild(v);
       const wp = weatherPhrase(r); tx.appendChild(it(wp.ic, wp.t, 'div', 'w')); sb.appendChild(tx); head.appendChild(sb);
       if (r.days.length) head.appendChild(daysStrip(r));
       card.appendChild(head);
@@ -1241,6 +1283,12 @@ function buildForecastUrl(sites) {
     ['전기', ['릴선(연장선)', '멀티탭', 'V2L 케이블', '보조배터리']],
     ['아이', ['간식', '놀거리(공 · 카드)', '여벌 옷', '상비약 · 밴드']]
   ];
+  const CHECK_PICNIC = [
+    ['자리', ['의자 · 테이블', '돗자리 · 담요', '그늘막 (되는 곳만)', '쓰레기봉투 · 물티슈']],
+    ['먹거리', ['도시락 · 간식', '보온병 · 물', '아이스박스', '컵 · 수저']],
+    ['전기', ['V2L 케이블', '멀티탭', '보조배터리']],
+    ['아이', ['놀거리(공 · 카드)', '여벌 옷', '상비약 · 밴드']]
+  ];
   function weatherExtras() {
     const r = state.ranked[0]; const out = [];
     if (r && !r.noWx) {
@@ -1264,7 +1312,8 @@ function buildForecastUrl(sites) {
   }
   function renderCheck() {
     const wrap = $('checkWrap'); wrap.textContent = '';
-    const groups = CHECK.slice(); const ex = weatherExtras();
+    const picnic = state.kind === 'picnic', base = picnic ? CHECK_PICNIC : CHECK;
+    const groups = base.slice(); const ex = picnic ? weatherExtras().filter(t => !/침낭|전기요|긴 팩|숯불/.test(t)) : weatherExtras();
     if (ex.length) groups.unshift(['날씨 맞춤', ex, state.ranked[0] ? state.ranked[0].site.n : '']);
     groups.forEach(([title, items, sub]) => {
       const card = el('section', 'cg'); const h = el('h3', '', title); if (sub) h.appendChild(el('small', '', sub)); card.appendChild(h);
@@ -1276,7 +1325,7 @@ function buildForecastUrl(sites) {
     const row = el('form', 'addrow'), inp = el('input'), add = el('button', 'minibtn');
     inp.type = 'text'; inp.placeholder = '예: 물티슈, 보드게임'; inp.maxLength = 30; inp.setAttribute('aria-label', '내 준비물 추가'); inp.enterKeyHint = 'done';
     add.type = 'submit'; add.appendChild(icon('plus')); add.appendChild(el('span', '', '추가'));
-    row.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; if (!state.mine.includes(v) && !CHECK.some(g => g[1].includes(v))) { state.mine.push(v); save('camp5.mine', state.mine); } renderCheck(); });
+    row.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; if (!state.mine.includes(v) && !CHECK.concat(CHECK_PICNIC).some(g => g[1].includes(v))) { state.mine.push(v); save('camp5.mine', state.mine); } renderCheck(); });
     row.appendChild(inp); row.appendChild(add); mine.appendChild(row); wrap.appendChild(mine);
     updateProg();
   }
