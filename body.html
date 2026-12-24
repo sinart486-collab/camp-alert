@@ -1,0 +1,139 @@
+<main>
+  <!-- 추천 -->
+  <section class="pane on" id="pane-reco" aria-label="추천">
+    <header class="top">
+      <div>
+        <p class="brand">캠핑 날씨</p>
+        <h1>어디로 갈까요?</h1>
+        <button class="from" id="fromBtn" type="button" aria-label="출발지 바꾸기"><span class="ic" data-ic="pin"></span><b id="fromName">진해</b> 출발<span id="wxAgo"></span></button>
+      </div>
+      <div class="tools">
+        <button class="iconbtn" id="refreshBtn" type="button" aria-label="날씨 새로고침" data-ic="refresh"></button>
+        <button class="iconbtn" id="searchBtn" type="button" aria-label="이름으로 찾기" data-ic="search"></button>
+      </div>
+    </header>
+    <div class="searchbox" id="searchBox" hidden>
+      <input id="q" type="search" placeholder="캠핑장 이름, 지역" enterkeyhint="search" autocomplete="off" aria-label="캠핑장 이름이나 지역">
+      <button class="iconbtn" id="qClear" type="button" aria-label="닫기" data-ic="close"></button>
+    </div>
+    <div id="searchRes" class="results" hidden></div>
+
+    <div class="pane on" id="recoWrap">
+      <div class="sum" id="sumBar" role="group" aria-label="고른 조건">
+        <button class="sumb" type="button" data-open="kind" aria-expanded="false"><small>무엇</small><b id="sumKind"></b></button>
+        <button class="sumb" type="button" data-open="when" aria-expanded="false"><small>언제</small><b id="sumWhen"></b></button>
+        <button class="sumb" type="button" data-open="taste" aria-expanded="false"><small>취향</small><b id="sumTaste"></b></button>
+        <button class="sumb" type="button" data-open="cond" aria-expanded="false"><small>조건</small><b id="sumCond"></b></button>
+      </div>
+
+      <section class="pick" data-pick="kind" aria-label="종류" hidden>
+        <h3 class="q">무엇을 할까요?</h3>
+        <div class="chips" id="kindChips" role="group" aria-label="종류"></div>
+      </section>
+
+      <section class="pick" data-pick="when" aria-label="날짜" hidden>
+        <h3 class="q">언제 가세요?</h3>
+        <div class="chips g2" id="presetChips"></div>
+        <p class="hint" id="presetDesc"></p>
+        <details class="more">
+          <summary class="chev">날짜 직접 고르기</summary>
+          <div class="inner"><div class="chips" id="dayChips"></div><button class="btn done" type="button" data-done>이 날짜로 보기</button></div>
+        </details>
+      </section>
+
+      <section class="pick" data-pick="taste" aria-label="컨셉" hidden>
+        <h3 class="q">어떤 곳이 좋아요?</h3>
+        <div class="tiles" id="conceptChips" role="group" aria-label="컨셉"></div>
+        <p class="hint" id="conceptDesc"></p>
+      </section>
+
+      <section class="pick" data-pick="cond" id="cond" aria-label="조건" hidden>
+        <h3 class="q">조건</h3>
+        <div class="inner">
+          <div class="row">
+            <label class="st" for="homeSel"><span class="ic" data-ic="pin"></span>출발지</label>
+            <span class="homebox">
+              <select id="homeSel" aria-label="출발지"></select>
+              <button class="minibtn" id="gpsBtn" type="button"><span class="ic" data-ic="target"></span>내 위치</button>
+            </span>
+          </div>
+          <div class="slider">
+            <div class="top2"><label for="dist" id="distLab">진해에서 최대</label><span class="big"><span id="distVal">250</span><small>km</small></span></div>
+            <input id="dist" type="range" min="30" max="300" step="10" value="250">
+          </div>
+          <label class="row camponly"><span class="st"><span class="ic" data-ic="bolt"></span>사이트 전기 있는 곳만</span><input type="checkbox" class="sw" id="needElec"></label>
+          <label class="row camponly"><span class="st"><span class="ic" data-ic="car"></span>차 바로 옆 설치만</span><input type="checkbox" class="sw" id="needCar"></label>
+          <div class="row camponly"><label class="st" for="tent"><span class="ic" data-ic="tent"></span>내 텐트 가로</label><input id="tent" type="number" inputmode="decimal" min="1" max="10" step="0.1" placeholder="4.5 m"></div>
+          <button class="btn done" type="button" data-done>이 조건으로 보기</button>
+        </div>
+      </section>
+
+      <div class="results">
+        <div id="status" class="status load" role="status">날씨를 불러오는 중이에요</div>
+        <div id="rainBox" class="notice" hidden></div>
+        <ol id="list" class="results" aria-label="추천 순위"></ol>
+        <div class="endbtns">
+          <button class="btn" id="moreBtn" type="button" hidden>더 보기</button>
+          <button class="btn fill" id="copyBtn" type="button" hidden></button>
+          <p class="foot" id="copyMsg" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 찜 -->
+  <section class="pane" id="pane-fav" aria-label="찜">
+    <h2 class="pt">찜한 곳</h2>
+    <div id="favList"></div>
+  </section>
+
+  <!-- 준비물 -->
+  <section class="pane" id="pane-check" aria-label="준비물">
+    <h2 class="pt">준비물</h2>
+    <div class="prog"><div class="bar"><i id="progBar" style="width:0"></i></div><b id="progTxt">0/0</b></div>
+    <div id="checkWrap" class="pane on"></div>
+    <button class="btn" id="checkReset" type="button">체크 모두 지우기</button>
+  </section>
+
+  <!-- 더보기 -->
+  <section class="pane" id="pane-more" aria-label="더보기">
+    <h2 class="pt">공유 · 설치</h2>
+    <div class="block">
+      <h3 class="q">QR로 알려주기</h3>
+      <img class="qr" src="qr-v4.png" alt="주말 캠핑 어디로 앱 QR 코드" width="600" height="629">
+      <div class="rowbtns">
+        <button class="btn fill" id="shareBtn" type="button"></button>
+        <button class="btn" id="linkBtn" type="button"></button>
+      </div>
+      <p class="foot" id="shareMsg" role="status"></p>
+    </div>
+    <div class="block" id="installCard">
+      <h3 class="q">앱으로 설치</h3>
+      <button class="btn fill" id="installBtn" type="button" hidden></button>
+      <div class="steps" id="installSteps">
+        <div><i>1</i><span>링크나 QR을 열어요</span></div>
+        <div><i>2</i><span>크롬 오른쪽 위 점 세 개에서 <b>설치</b>를 눌러요</span></div>
+        <div><i>3</i><span>아이폰은 공유에서 <b>홈 화면에 추가</b>를 눌러요</span></div>
+      </div>
+    </div>
+    <div class="block">
+      <h3 class="q">알아두세요</h3>
+      <ul class="about">
+        <li><span class="ic" data-ic="check"></span><span><b>직접 확인</b> 표시가 있는 곳은 요금과 시설을 확인했어요</span></li>
+        <li><span class="ic" data-ic="info"></span><span>나머지는 <b>공공자료</b> 기본 정보예요. 예약 전에 전화로 확인하세요</span></li>
+        <li><span class="ic" data-ic="star"></span><span>별점은 시설 정보로 계산한 추정이에요. 후기가 아니에요</span></li>
+        <li><span class="ic" data-ic="coin"></span><span>요금은 <b>가까운 30여 곳</b>만 찾아 넣었어요 (2026년 12월 기준). 나머지는 금액 대신 국립·공공 여부를 보여줘요</span></li>
+        <li><span class="ic" data-ic="car"></span><span><b>차크닉·노지</b> 50곳은 기사·후기로 찾았어요 (2026년 12월). 야영·취사 규정은 자주 바뀌니 현장 안내판을 따르세요</span></li>
+        <li><span class="ic" data-ic="calendar"></span><span>빈자리와 특가는 못 가져와요. 예약 버튼에서 확인하세요</span></li>
+        <li><span class="ic" data-ic="cloud"></span><span>날씨는 Open-Meteo, 캠핑장 자료는 공공데이터(고캠핑, 야영장 표준데이터)예요</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="메뉴"><div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-tab="reco" aria-selected="true"><span class="ic" data-ic="compass"></span>추천</button>
+  <button class="tab" role="tab" data-tab="fav" aria-selected="false"><span class="ic" data-ic="heart"></span>찜<i class="num" id="favNum" hidden></i></button>
+  <button class="tab" role="tab" data-tab="check" aria-selected="false"><span class="ic" data-ic="list"></span>준비물</button>
+  <button class="tab" role="tab" data-tab="more" aria-selected="false"><span class="ic" data-ic="share"></span>더보기<i class="dot" id="installDot" hidden></i></button>
+</div></nav>
