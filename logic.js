@@ -111,7 +111,13 @@ const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 function seasonBit(dateStr) { const m = Number(dateStr.slice(5, 7)); return m >= 3 && m <= 5 ? 1 : m >= 6 && m <= 8 ? 2 : m >= 9 && m <= 11 ? 4 : 8; }
 // 요금: PRICES[id] = { n: 1박 최저(원), d: 당일 이용(원), t: 요금 설명, src: 'official'|'booking'|'blog' }
 function applyPrice(site) {
-  const p = PRICES[site.id]; if (!p) return site;
+  const p = PRICES[site.id];
+  if (!p) { // 직접 조사한 값이 없으면 공개 자료 요금 [최저, 최고, 운영자 확인 1/후기 0]
+    const w = site.fee; if (!w) return site;
+    site.pn = w[0]; site.guess = !w[2]; site.psrc = w[2] ? 'booking' : 'blog';
+    site.price = '1박 ' + wonText(w[0]) + (w[1] > w[0] ? '~' + wonText(w[1]) : '');
+    return site;
+  }
   if (p.n) site.pn = p.n; if (p.d) site.pd = p.d; if (p.t) site.price = p.t;
   site.psrc = p.src || '';
   return site;
@@ -129,6 +135,7 @@ function priceLine(site, mode) {
     return { text: '요금 미확인', known: false };
   }
   if (mode === 'day' && site.pd) return { text: '당일 ' + wonText(site.pd), known: true };
+  if (site.pn && site.guess) return { text: '1박 약 ' + wonText(site.pn) + ' (후기)', known: true };
   if (site.pn) return { text: '1박 ' + wonText(site.pn) + '부터', known: true };
   const pub = site.op === 'N' || site.kind === 'knps' ? '국립' : site.op === 'F' || site.kind === 'forest' ? '휴양림' : site.op === 'L' ? '공공' : '';
   return { text: pub ? pub + ' · 저렴한 편' : '요금 미확인', known: false };
@@ -137,7 +144,8 @@ function priceLine(site, mode) {
 function priceScore(site, mode) {
   if (isSpot(site.kind)) return site.pn === 0 ? 100 : site.pn ? (site.pn <= 5000 ? 92 : site.pn <= 10000 ? 85 : 70) : 75;
   const w = mode === 'day' && site.pd ? site.pd : site.pn;
-  if (w) return w <= 10000 ? 100 : w <= 20000 ? 88 : w <= 30000 ? 72 : w <= 40000 ? 55 : w <= 60000 ? 35 : 12;
+  if (w && !site.guess) return w <= 10000 ? 100 : w <= 20000 ? 88 : w <= 30000 ? 72 : w <= 40000 ? 55 : w <= 60000 ? 35 : 12;
+  if (w) return w <= 30000 ? 60 : w <= 45000 ? 48 : w <= 60000 ? 35 : 15; // 후기 요금은 덜 믿고 점수 차이를 작게
   return site.v >= 5 ? 78 : site.v >= 4 ? 68 : site.v >= 3 ? 42 : 22;
 }
 function deriveSite(c) {
@@ -154,7 +162,7 @@ function deriveSite(c) {
   const k = clamp(2 + (has(am, 'p') ? 1 : 0) + (has(am, 'w') ? 1 : 0) + (has(am, 't') ? 0.5 : 0) + (has(am, 'x') ? 0.5 : 0));
   const a = has(th, 'a') ? 5 : /[mvf]/.test(ev) ? 3 : 2;
   const z = has(ev, 'b') ? 5 : has(ev, 'i') ? 4 : has(ev, 'l') ? 3 : has(ev, 'r') ? 2 : 1;
-  return applyPrice({ id: c.i, n: c.n, area: (c.d ? c.d + ' ' : '') + c.s, lat: c.y, lon: c.x, kind, v, s, q, f, a, z, k,
+  return applyPrice({ id: c.i, dt: c.t, fee: c.w, n: c.n, area: (c.d ? c.d + ' ' : '') + c.s, lat: c.y, lon: c.x, kind, v, s, q, f, a, z, k,
     car: has(ty, 'a') ? 'y' : undefined, elec: has(am, 'e') ? 'y' : undefined, tel: /^[0-9\-]{9,}$/.test(c.tel || '') ? c.tel : '', hp: c.hp || '', bk: c.bk || '',
     est: true, op: c.op, seasons: c.se || 0, pets: c.pt, am, ct: c.ct || 0, gl: c.gl || 0, fire: c.fr, blurb: c.ln || '' });
 }
@@ -182,8 +190,23 @@ function haversineKm(aLat, aLon, bLat, bLon) {
   const x = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(x));
 }
-// 직선거리 → 실제 길(약 1.35배), 가까울수록 시내 길이라 느리게 잡아요. 어림값이라 화면엔 '약'을 붙여요
-function driveMinutes(km) { const road = km * 1.35, speed = road < 20 ? 35 : road < 60 ? 55 : 75; return Math.max(5, Math.round((road / speed * 60 + 3) / 5) * 5); }
+// 직선거리로 어림할 때만 써요(실제 길 약 1.35배, 가까울수록 느리게)
+// 출발지별 실제 내비 시간(미리 계산해 둔 값, 분). 순서는 DRIVE_CITY와 같아요. 없으면 거리로 어림해요
+const DRIVE_CITY = [['진해', 35.13, 128.66], ['창원', 35.228, 128.681], ['김해', 35.228, 128.889], ['부산', 35.18, 129.075], ['양산', 35.335, 129.037], ['울산', 35.538, 129.311],
+  ['진주', 35.18, 128.108], ['거제', 34.88, 128.621], ['대구', 35.871, 128.601], ['포항', 36.019, 129.343], ['광주', 35.16, 126.851], ['대전', 36.35, 127.385], ['서울', 37.566, 126.978]];
+const TIMES = /*TIMES*/{};
+function driveTime(site, home, km) {
+  const t = site.dt || TIMES[site.id]; const far = Math.max(5, Math.round(driveMinutes(km) * 1.1 / 5) * 5);
+  if (!t) return far;
+  let best = -1, bd = 1e9;
+  DRIVE_CITY.forEach((c, i) => { const d = haversineKm(home.lat, home.lon, c[1], c[2]); if (t[i] && d < bd) { bd = d; best = i; } });
+  if (best < 0 || bd > 40) return far;
+  if (bd < 4) return t[best];
+  if (km < bd) return far; // '내 위치'가 도시보다 캠핑장에 더 가까우면 도시 기준이 안 맞아요
+  const c = DRIVE_CITY[best], diff = driveMinutes(km) - driveMinutes(haversineKm(c[1], c[2], site.lat, site.lon));
+  return Math.max(5, Math.round((t[best] + diff * 0.8) / 5) * 5);
+}
+function driveMinutes(km) { return 3 + km * 1.35 / (30 + Math.min(45, km * 0.5) + Math.max(0, Math.min(12, (km - 120) / 10))) * 60; }
 function dowOf(dateStr) { return new Date(dateStr + 'T00:00:00Z').getUTCDay(); }
 function dayLabel(dateStr) { const p = dateStr.split('-').map(Number); return DOW[dowOf(dateStr)] + ' ' + p[1] + '/' + p[2]; }
 function weatherInfo(code) {
@@ -274,8 +297,8 @@ function rankSites(forecasts, sites, selectedDates, opts) {
       rainy = scored.some(d => (d.pop ?? 0) >= 60 || (d.rain ?? 0) >= 5);
     }
     const fit = fitScore(s, opts.concept, hasWeekday);
-    const scale = mode === 'day' ? 120 : mode === 'late' ? 150 : 250;
-    const distScore = 100 - Math.min(100, km / scale * 100);
+    const min = driveTime(s, HOME, km), scale = mode === 'day' ? 150 : mode === 'late' ? 180 : 280; // 거리는 실제 걸리는 시간(분)으로 따져요
+    const distScore = 100 - Math.min(100, min / scale * 100);
     let total;
     if (mode === 'day') total = W * 0.35 + fit * 0.3 + distScore * 0.2 + priceScore(s, mode) * 0.15;
     else if (mode === 'late') total = W * 0.4 + fit * 0.35 + distScore * 0.15 + easyScore(s) * 0.1;
@@ -288,10 +311,10 @@ function rankSites(forecasts, sites, selectedDates, opts) {
     if (rainy) total = Math.min(total, 45);
     if (s.ban) total = 0;
     const sunset = (scored.find(d => d.sunset) || {}).sunset || null;
-    out.push({ site: s, km: Math.round(km), min: driveMinutes(km), score: Math.max(0, Math.round(total)), W: Math.round(W), fit: Math.round(fit),
+    out.push({ site: s, km: Math.round(km), min, score: Math.max(0, Math.round(total)), W: Math.round(W), fit: Math.round(fit),
       rainy, noWx, tentWarn, hasWeekday, mode, sunset, days: scored });
   });
-  return out.sort((a, b) => b.score - a.score || a.km - b.km);
+  return out.sort((a, b) => b.score - a.score || a.min - b.min || a.km - b.km);
 }
 function driveText(min) { return '약 ' + driveRaw(min); }
 function driveRaw(min) { const h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m || !h ? m + '분' : ''); }

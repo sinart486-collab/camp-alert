@@ -15,7 +15,7 @@ make_icon(192).save(D+'icon-v5-192.png'); make_icon(512).save(D+'icon-v5-512.png
 buf=io.BytesIO(); make_icon(96).save(buf,'PNG'); ICON=base64.b64encode(buf.getvalue()).decode()
 
 css=open('style.css',encoding='utf-8').read(); body=open('body.html',encoding='utf-8').read()
-logic=open('logic.js',encoding='utf-8').read().replace('/*PRICES*/{}',open('prices.json',encoding='utf-8').read()).replace('/*SPOTS*/[]',open('spots.json',encoding='utf-8').read()); ui=open('ui.js',encoding='utf-8').read()
+logic=open('logic.js',encoding='utf-8').read().replace('/*PRICES*/{}',open('prices.json',encoding='utf-8').read()).replace('/*TIMES*/{}',open('times.json',encoding='utf-8').read()).replace('/*SPOTS*/[]',open('spots.json',encoding='utf-8').read()); ui=open('ui.js',encoding='utf-8').read()
 html=f'''<!doctype html>
 <html lang="ko">
 <head>

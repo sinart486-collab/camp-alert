@@ -89,8 +89,7 @@
     { id:'all',    icon:'grid',  label:'전체' }
   ];
   const KIND_LABEL = { picnic:['car', '차크닉'], wild:['tent', '노지 캠핑'], forest:['tree', '자연휴양림'], knps:['mountain', '국립공원'], auto:['tent', '캠핑장'], camp:['tent', '캠핑장'], private:['tent', '캠핑장'], glamp:['cabin', '글램핑·카라반'] };
-  const CITIES = [['진해', 35.13, 128.66], ['창원', 35.228, 128.681], ['김해', 35.228, 128.889], ['부산', 35.18, 129.075], ['양산', 35.335, 129.037], ['울산', 35.538, 129.311],
-    ['진주', 35.18, 128.108], ['거제', 34.88, 128.621], ['대구', 35.871, 128.601], ['포항', 36.019, 129.343], ['광주', 35.16, 126.851], ['대전', 36.35, 127.385], ['서울', 37.566, 126.978]];
+  const CITIES = DRIVE_CITY;
   const TOPO = '<svg viewBox="0 0 300 300" aria-hidden="true"><path d="M150 138c14-6 30 2 32 16s-10 26-26 26-28-10-26-24 8-14 20-18z"/><path d="M146 112c26-12 58 2 62 30s-18 54-50 54-56-22-52-50 18-24 40-34z"/><path d="M140 86c40-18 88 4 94 48s-28 82-76 82-84-34-78-76 26-38 60-54z"/><path d="M134 60c54-24 118 6 126 66s-38 110-102 110S46 190 54 134s34-52 80-74z"/><path d="M128 34c68-30 148 8 158 84s-48 138-128 138S18 198 28 128 70 62 128 34z"/><path d="M122 8c82-36 178 10 190 102S254 276 158 276-10 206 2 122 52 42 122 8z"/></svg>';
 
   const state = { open: null, forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxKm: 250, concept: 'family',
@@ -288,7 +287,7 @@
     if (s.spot && s.season) body.appendChild(it('calendar', s.season, 'p', 'price none'));
     if (s.spot) body.appendChild(el('p', 'hint', (s.approx ? '위치는 대략이라 길찾기는 이름으로 검색해요. ' : '') + (s.psrc === 'official' ? '' : '정보는 후기·기사 기준이에요')));
     if (s.pd && r.mode !== 'day') body.appendChild(it('sun', '당일 이용 ' + wonText(s.pd), 'p', 'price'));
-    if (s.psrc === 'blog' && !s.spot) body.appendChild(el('p', 'hint', '요금은 블로그 글 기준이라 달라졌을 수 있어요'));
+    if (s.psrc === 'blog' && !s.spot) body.appendChild(el('p', 'hint', '요금은 후기 글 기준이라 다를 수 있어요. 예약 전에 확인하세요'));
     if (r.hasWeekday && s.wk) body.appendChild(it('check', '평일 요금이 더 싸요', 'p', 'price good'));
     if (r.tentWarn) body.appendChild(el('div', 'warnline', '내 텐트(' + state.tent + 'm)가 데크(' + s.deck + 'm)보다 커요'));
     if (s.pros || s.cons) {
@@ -315,7 +314,7 @@
       const lab = el('div', 'lab'); lab.appendChild(el('span', '', c.label + ' 추천 1위'));
       const hb = el('div', 'hbtns'); hb.appendChild(heartBtn(s)); lab.appendChild(hb); head.appendChild(lab);
       head.appendChild(el('h2', 'name', s.n));
-      const meta = el('div', 'meta'); meta.appendChild(it('pin', s.area)); meta.appendChild(it('car', driveText(r.min) + ' · ' + r.km + 'km')); const hp = priceLine(s, r.mode); meta.appendChild(it('coin', hp.text, 'span', hp.known ? 'pk' : '')); head.appendChild(meta);
+      const meta = el('div', 'meta'); meta.appendChild(it('pin', s.area)); meta.appendChild(it('car', driveText(r.min))); const hp = priceLine(s, r.mode); meta.appendChild(it('coin', hp.text, 'span', hp.known ? 'pk' : '')); head.appendChild(meta);
       const sb = el('div', 'scorebox'), ring = el('div', 'ring' + (t.cls === 'bad' ? ' bad' : '')), C = 2 * Math.PI * 29;
       ring.innerHTML = '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - r.score / 100)).toFixed(1) + '"/></svg>';
       ring.appendChild(el('b', '', String(r.score))); ring.setAttribute('aria-label', r.score + '점'); sb.appendChild(ring);
