@@ -73,14 +73,12 @@
   function load(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
   function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
 
-  const PRESETS = [
-    { id:'sunday',   icon:'sun',      label:'일요일 당일',   desc:'낮 날씨와 가까운 곳을 먼저 봐요' },
-    { id:'sat5',     icon:'moon',     label:'토 5시 합류',   desc:'5시 출발, 차 옆에 치는 곳을 먼저 봐요' },
-    { id:'sunmon',   icon:'backpack', label:'일·월 체험학습', desc:'1박, 평일 요금' },
-    { id:'thisWknd', icon:'calendar', label:'이번 주말',     desc:'토·일 1박' },
-    { id:'nextWknd', icon:'calendar', label:'다음 주말',     desc:'토·일 1박' },
-    { id:'holiday',  icon:'flag',     label:'연휴',          desc:'' }
+  const STAYS = [
+    { id:'day',  label:'당일',      desc:'가는 날을 누르세요' },
+    { id:'trip', label:'1박',       desc:'가는 날을 누르면 다음 날까지예요' },
+    { id:'late', label:'저녁 출발', desc:'5시쯤 출발하는 1박이에요. 가는 날을 누르세요' }
   ];
+  const TIMESET = [[60, '1시간'], [120, '2시간'], [180, '3시간'], [0, '전체']];
   const KINDS = [
     { id:'tent',   icon:'tent',  label:'캠핑' },
     { id:'picnic', icon:'car',   label:'차크닉·노지', short:'차크닉' },
@@ -92,7 +90,7 @@
   const CITIES = DRIVE_CITY;
   const TOPO = '<svg viewBox="0 0 300 300" aria-hidden="true"><path d="M150 138c14-6 30 2 32 16s-10 26-26 26-28-10-26-24 8-14 20-18z"/><path d="M146 112c26-12 58 2 62 30s-18 54-50 54-56-22-52-50 18-24 40-34z"/><path d="M140 86c40-18 88 4 94 48s-28 82-76 82-84-34-78-76 26-38 60-54z"/><path d="M134 60c54-24 118 6 126 66s-38 110-102 110S46 190 54 134s34-52 80-74z"/><path d="M128 34c68-30 148 8 158 84s-48 138-128 138S18 198 28 128 70 62 128 34z"/><path d="M122 8c82-36 178 10 190 102S254 276 158 276-10 206 2 122 52 42 122 8z"/></svg>';
 
-  const state = { open: null, forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxKm: 250, concept: 'family',
+  const state = { open: null, forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxMin: 0, concept: 'family',
     needElec: false, needCar: false, kind: 'tent', tent: null, ranked: [], shown: 10, tab: 'reco', fav: [], check: {}, mine: [], q: '', wxTime: null, stale: false, canInstall: false };
   // 지금 고를 수 있는 취향만: 단풍은 가을(9~11월)에만, 차크닉에선 가성비·편의를 숨겨요
   function visibleConcepts() {
@@ -109,7 +107,7 @@
   document.querySelectorAll('.sumb').forEach(b => b.addEventListener('click', () => setOpen(b.dataset.open)));
   document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => { state.open = null; renderOpen(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   const todayStr = () => state.dates[0] || new Date().toISOString().slice(0, 10);
-  const opts = extra => Object.assign({ maxKm: state.maxKm, concept: effConcept(), kindFilter: state.kind, mode: state.mode, needElec: state.kind !== 'picnic' && state.needElec, needCar: state.kind !== 'picnic' && state.needCar, tent: state.kind === 'picnic' ? null : state.tent }, extra || {});
+  const opts = extra => Object.assign({ maxKm: state.maxMin ? 9999 : 250, maxMin: state.maxMin, concept: effConcept(), kindFilter: state.kind, mode: state.mode, needElec: state.kind !== 'picnic' && state.needElec, needCar: state.kind !== 'picnic' && state.needCar, tent: state.kind === 'picnic' ? null : state.tent }, extra || {});
   const persist = () => { save('camp5.days', state.selected); save('camp5.mode', state.mode); save('camp5.preset', state.preset); };
   const isFav = id => state.fav.includes(id);
 
@@ -127,7 +125,7 @@
   function agoText(t) { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? '방금 받은 날씨' : m < 60 ? m + '분 전 날씨' : Math.round(m / 60) + '시간 전 날씨'; }
   function renderHome() {
     $('fromName').textContent = HOME.name;
-    $('distLab').textContent = HOME.name + '에서 최대';
+    $('distLab').textContent = HOME.name + '에서 차로';
     $('wxAgo').textContent = state.wxTime ? ' · ' + agoText(state.wxTime) : '';
     const sel = $('homeSel');
     if (!sel.options.length) CITIES.forEach(c => { const o = el('option', '', c[0]); o.value = c[0]; sel.appendChild(o); });
@@ -152,48 +150,69 @@
 
   // ── 선택 칩 ──
   function applySelection(dates, mode, preset) { state.selected = dates; state.mode = mode; state.preset = preset || null; persist(); render(); }
-  function applyPreset(id) {
-    const p = presetDates(id, state.dates, todayStr());
-    if (!p) { state.preset = id; state.selected = []; persist(); render(); return; }
-    applySelection(p.dates, p.mode, id);
+  function applyDefaultDay() { // 처음엔 다가오는 일요일 당일
+    const d = state.dates.find(x => dowOf(x) === 0) || state.dates[0]; applySelection([d], 'day', null);
+  }
+  function setStay(m) {
+    const d0 = state.selected.find(x => state.dates.includes(x)), ds = d0 ? datesFrom(d0, m, state.dates) : null;
+    if (ds) applySelection(ds, m, null); else { state.mode = m; state.preset = null; persist(); render(); }
+  }
+  // 달력: 일~토 한 줄씩. 날씨는 출발지 근처 예보예요
+  function renderCalendar() {
+    const seg = $('staySeg'); seg.textContent = '';
+    STAYS.forEach(t => { const b = el('button', '', t.label); b.type = 'button'; b.setAttribute('aria-pressed', String(state.mode === t.id)); b.addEventListener('click', () => setStay(t.id)); seg.appendChild(b); });
+    $('stayDesc').textContent = (STAYS.find(t => t.id === state.mode) || STAYS[0]).desc;
+    const cal = $('cal'); cal.textContent = '';
+    DOW.forEach((w, i) => cal.appendChild(el('span', 'dw' + (i === 0 ? ' red' : ''), w)));
+    if (!state.dates.length) return;
+    let near = null, nd = 1e9; state.points.forEach((p, i) => { const k = haversineKm(HOME.lat, HOME.lon, p.lat, p.lon); if (k < nd && state.forecasts[i] && state.forecasts[i].daily) { nd = k; near = state.forecasts[i].daily; } });
+    for (let i = 0; i < dowOf(state.dates[0]); i++) cal.appendChild(el('span', ''));
+    const sel = state.selected;
+    state.dates.forEach((d, i) => {
+      const ds = datesFrom(d, state.mode, state.dates), k = sel.indexOf(d), p = d.split('-').map(Number);
+      const k2 = near ? near.time.indexOf(d) : -1, w = k2 >= 0 ? weatherInfo(near.weather_code[k2]) : null;
+      const b = el('button', 'cd' + (isRedDay(d) ? ' red' : '') + (k >= 0 && sel.length > 1 ? (k === 0 ? ' s0' : k === sel.length - 1 ? ' s1' : ' sm') : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', String(k >= 0)); b.setAttribute('aria-label', dayLabel(d) + (w ? ' ' + w[1] : '')); b.disabled = !ds;
+      b.appendChild(el('b', '', p[2] === 1 ? p[1] + '/1' : String(p[2])));
+      if (w) b.appendChild(icon(w[0], ['rain', 'drizzle', 'thunder', 'snow'].includes(w[0]) ? 'wet' : ''));
+      b.appendChild(el('small', '', i === 0 ? '오늘' : ''));
+      b.addEventListener('click', () => { state.open = null; state.shown = 10; applySelection(ds, state.mode, null); });
+      cal.appendChild(b);
+    });
+    const m0 = Number(state.dates[0].slice(5, 7)), m1 = Number(state.dates[state.dates.length - 1].slice(5, 7)); $('calMonth').textContent = m0 === m1 ? m0 + '월' : m0 + '월 ~ ' + m1 + '월';
+    const h = nextHoliday(todayStr()), hb = $('holiBtn'); hb.hidden = !h;
+    if (h) {
+      hb.textContent = ''; hb.appendChild(el('b', '', h.label)); hb.appendChild(el('span', '', rangeLabel(h.dates) + (h.dates.every(d => state.dates.includes(d)) ? '' : ' · 날씨는 아직')));
+      hb.setAttribute('aria-pressed', String(state.preset === 'holiday')); hb.onclick = () => { state.open = null; state.shown = 10; applySelection(h.dates, 'trip', 'holiday'); };
+    }
   }
   function chip(text, pressed, onClick, cls, ic) {
     const b = el('button', 'chip' + (cls ? ' ' + cls : '')); b.type = 'button'; if (ic) b.appendChild(icon(ic)); b.appendChild(el('span', '', text));
     b.setAttribute('aria-pressed', String(pressed)); b.addEventListener('click', onClick); return b;
   }
+  function tile(ic, label, pressed, pick) {
+    const t = el('button', 'tile'); t.type = 'button'; t.setAttribute('aria-pressed', String(pressed)); t.appendChild(icon(ic)); t.appendChild(el('span', '', label));
+    t.addEventListener('click', () => { pick(); state.shown = 10; state.open = null; render(); }); return t;
+  }
   function renderControls() {
-    const pb = $('presetChips'); pb.textContent = '';
-    PRESETS.forEach(p => {
-      const h = p.id === 'holiday' ? presetDates('holiday', state.dates, todayStr()) : null;
-      const label = p.id === 'holiday' ? (h && h.label ? h.label : '연휴') : p.label;
-      pb.appendChild(chip(label, state.preset === p.id, () => { state.open = null; applyPreset(p.id); }, '', p.icon));
-    });
-    const cur = PRESETS.find(p => p.id === state.preset);
-    $('presetDesc').textContent = state.preset === 'holiday' ? '예보는 2주 전부터 나와서, 지금은 날씨 없이 골라요' : (cur ? cur.desc : state.selected.map(dayLabel).join(', '));
-    const box = $('dayChips'); box.textContent = '';
-    state.dates.forEach(d => {
-      const w = dowOf(d);
-      box.appendChild(chip(dayLabel(d), state.selected.includes(d), () => {
-        const sel = state.selected.includes(d) ? state.selected.filter(x => x !== d) : state.selected.concat(d).sort();
-        applySelection(sel, sel.length === 1 ? 'day' : 'trip', null);
-      }, 'sm' + (w === 6 || w === 0 ? ' sat' : '')));
-    });
+    renderCalendar();
     const cb = $('conceptChips'); cb.textContent = '';
     visibleConcepts().forEach(c => {
-      const t = el('button', 'tile'); t.type = 'button'; t.setAttribute('aria-pressed', String(effConcept() === c.id));
-      t.appendChild(icon(c.icon)); t.appendChild(el('span', '', c.label));
-      t.addEventListener('click', () => { state.concept = c.id; save('camp5.concept', c.id); state.shown = 10; state.open = null; render(); }); cb.appendChild(t);
+      cb.appendChild(tile(c.icon, c.label, effConcept() === c.id, () => { state.concept = c.id; save('camp5.concept', c.id); }));
     });
     $('conceptDesc').textContent = conceptObj().desc;
     const kb = $('kindChips'); kb.textContent = '';
-    KINDS.forEach(k => kb.appendChild(chip(k.label, state.kind === k.id, () => { state.kind = k.id; save('camp5.kind', k.id); state.shown = 10; state.open = null; render(); }, '', k.icon)));
+    KINDS.forEach(k => kb.appendChild(tile(k.icon, k.label, state.kind === k.id, () => { state.kind = k.id; save('camp5.kind', k.id); })));
+    const tb = $('timeSeg'); tb.textContent = '';
+    TIMESET.forEach(([m, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(state.maxMin === m)); b.addEventListener('click', () => { state.maxMin = m; save('camp5.min', m); state.shown = 10; render(); }); tb.appendChild(b); });
     const picnic = state.kind === 'picnic';
     document.querySelectorAll('.camponly').forEach(e => { e.hidden = picnic; });
-    const n = (state.maxKm !== 250 ? 1 : 0) + (HOME.name !== '진해' ? 1 : 0) + (picnic ? 0 : (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0));
+    const n = picnic ? 0 : (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0), far = TIMESET.find(x => x[0] === state.maxMin) || TIMESET[3];
     const kd = KINDS.find(k => k.id === state.kind) || KINDS[0]; $('sumKind').textContent = kd.short || kd.label;
-    $('sumWhen').textContent = state.selected.length ? dayLabel(state.selected[0]) + (state.selected.length > 1 ? '~' : '') : '고르기';
+    $('sumWhen').textContent = state.selected.length ? dayLabel(state.selected[0]) : '고르기';
+    $('sumStay').textContent = state.selected.length > 2 ? (state.selected.length - 1) + '박' : state.selected.length === 2 ? '1박' : state.selected.length ? '당일' : '언제';
     $('sumTaste').textContent = conceptObj().label;
-    $('sumCond').textContent = n ? n + '개 바꿈' : state.maxKm + 'km';
+    $('sumCond').textContent = (state.maxMin ? far[1] : n ? '조건' : '전체') + (n ? ' +' + n : '');
     renderOpen();
   }
 
@@ -248,7 +267,7 @@
     return row;
   }
   function daysStrip(r) {
-    const days = el('div', 'days');
+    const days = el('div', 'days' + (r.days.length === 1 ? ' one' : ''));
     r.days.forEach(d => {
       const w = weatherInfo(d.code); const cell = el('div', 'day'); cell.title = w[1];
       cell.appendChild(el('div', 'd', dayLabel(d.date)));
@@ -392,7 +411,7 @@
     const norm = s => s.replace(/\s+/g, '').toLowerCase(), nq = norm(qv);
     const ids = new Set(state.all.filter(s => norm(s.n).includes(nq) || norm(s.area).includes(nq)).map(s => s.id));
     if (!state.selected.length) { res.appendChild(emptyBox('calendar', '먼저 가는 날을 골라주세요')); return; }
-    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
+    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, maxMin: 0, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
     if (!ranked.length) { res.appendChild(emptyBox('search', '찾는 곳이 없어요')); return; }
     res.appendChild(el('div', 'count', ranked.length + '곳 찾았어요'));
     res.appendChild(rankGroup(ranked.slice(0, 30), 0));
@@ -407,8 +426,8 @@
     if (!state.fav.length) { box.appendChild(emptyBox('heart', '마음에 드는 곳에 하트를 눌러보세요')); return; }
     if (!state.forecasts || !state.selected.length) { box.appendChild(emptyBox('', '날씨를 불러오는 중이에요')); return; }
     const ids = new Set(state.fav);
-    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
-    box.appendChild(el('p', 'count', state.selected.map(dayLabel).join(', ') + ' 날씨로 본 순서예요'));
+    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, maxMin: 0, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
+    box.appendChild(el('p', 'count', rangeLabel(state.selected) + ' 날씨로 본 순서예요'));
     box.appendChild(rankGroup(ranked, 0));
     if (ranked.length < state.fav.length) box.appendChild(el('p', 'hint', '이 날짜에 쉬는 곳은 빠졌어요'));
   }
@@ -497,7 +516,6 @@
   $('moreBtn').addEventListener('click', () => { state.shown += 10; render(); });
 
   // ── 조건 입력 ──
-  $('dist').addEventListener('input', e => { state.maxKm = Number(e.target.value); $('distVal').textContent = state.maxKm; save('camp5.km', state.maxKm); state.shown = 10; render(); });
   $('needElec').addEventListener('change', e => { state.needElec = e.target.checked; save('camp5.elec', state.needElec); state.shown = 10; render(); });
   $('needCar').addEventListener('change', e => { state.needCar = e.target.checked; save('camp5.car', state.needCar); state.shown = 10; render(); });
   $('tent').addEventListener('input', e => { const v = parseFloat(e.target.value); state.tent = isFinite(v) && v > 0 ? v : null; save('camp5.tent', state.tent); render(); });
@@ -544,7 +562,7 @@
     const sd = load('camp5.days', null), sm = load('camp5.mode', 'trip'), sp = load('camp5.preset', null);
     const keep = Array.isArray(sd) ? sd.filter(x => x >= state.dates[0]) : [];
     if (state.selected.length && state.selected.every(x => state.dates.includes(x))) { /* 지금 고른 날 유지 */ }
-    else if (keep.length) { state.selected = keep; state.mode = sm; state.preset = sp; } else applyPreset('sunday');
+    else if (keep.length && keep.length === sd.length) { state.selected = keep; state.mode = sm; state.preset = sp; } else applyDefaultDay();
     render(); if (state.tab !== 'reco') setTab(state.tab); if ($('q').value) doSearch();
   }
   async function start(force) {
@@ -566,12 +584,13 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.forecasts && state.wxTime && Date.now() - state.wxTime > 2 * 3600 * 1000) start(true); else if (!document.hidden) renderHome(); });
 
   const sh = load('camp5.home', null); if (sh && isFinite(sh.lat) && isFinite(sh.lon) && sh.name) { HOME.name = sh.name; HOME.lat = sh.lat; HOME.lon = sh.lon; }
-  state.maxKm = load('camp5.km', 250); state.needElec = load('camp5.elec', false); state.needCar = load('camp5.car', false);
+  { const o = load('camp5.km', 250), m = load('camp5.min', null); state.maxMin = [0, 60, 120, 180].includes(m) ? m : o >= 220 ? 0 : o >= 130 ? 180 : o >= 60 ? 120 : 60; } // 예전 km 설정은 시간으로 옮겨요
+  state.needElec = load('camp5.elec', false); state.needCar = load('camp5.car', false);
   state.tent = load('camp5.tent', null); state.fav = load('camp5.fav', []); state.check = load('camp5.check', {}); state.mine = load('camp5.mine', []);
   if (!Array.isArray(state.mine)) state.mine = [];
   const sc = load('camp5.concept', 'family'); state.concept = CONCEPTS.some(c => c.id === sc) ? sc : 'family';
   const sk = load('camp5.kind', 'tent'); state.kind = KINDS.some(k => k.id === sk) ? sk : 'tent';
-  $('dist').value = state.maxKm; $('distVal').textContent = state.maxKm; $('needElec').checked = state.needElec; $('needCar').checked = state.needCar; if (state.tent) $('tent').value = state.tent;
+  $('needElec').checked = state.needElec; $('needCar').checked = state.needCar; if (state.tent) $('tent').value = state.tent;
   renderControls(); renderHome(); renderMore(); updateFavNum();
   start();
 })();

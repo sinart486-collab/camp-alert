@@ -90,20 +90,21 @@ function deriveSpot(p, i) {
 SPOTS.forEach((p, i) => SITES.push(deriveSpot(p, i)));
 const CONCEPTS = [
   { id:'family',  icon:'family', label:'가족', desc:'첫 캠핑에 편한 곳. 차 옆 설치, 편의시설, 놀이터' },
-  { id:'all',     icon:'star', label:'종합', desc:'가격, 경치, 한적함, 편의를 골고루' },
+  { id:'all',     icon:'star', label:'골고루', desc:'가격, 경치, 한적함, 편의를 골고루' },
   { id:'value',   icon:'coin', label:'가성비', desc:'싼 곳 먼저, 평일이면 더 유리해요', field:'v' },
   { id:'scenic',  icon:'mountain', label:'경치', desc:'산, 계곡, 바다 풍경', field:'s' },
-  { id:'quiet',   icon:'moonstar', label:'한적·별', desc:'조용하고 어두운 곳', field:'q' },
-  { id:'comfort', icon:'plug', label:'편의', desc:'샤워와 전기가 편한 곳', field:'f' },
+  { id:'quiet',   icon:'moonstar', label:'조용한 곳', desc:'조용하고 어두운 곳', field:'q' },
+  { id:'comfort', icon:'plug', label:'편한 곳', desc:'샤워와 전기가 편한 곳', field:'f' },
   { id:'autumn',  icon:'leaf', label:'단풍', desc:'단풍과 억새 명소', field:'a' },
   { id:'sea',     icon:'wave', label:'바다', desc:'바다 가까운 곳', field:'z' }
 ];
 // 연휴는 예보가 아직 없어서(약 2주 전부터 나와요) 날씨 없이 조건만으로 골라줘요
 const HOLIDAYS = [
-  { label:'성탄 연휴 12/25~27', dates:['2026-12-25','2026-12-26','2026-12-27'] },
-  { label:'새해 연휴 1/1~3', dates:['2027-01-01','2027-01-02','2027-01-03'] },
-  { label:'삼일절 연휴 2/27~3/1', dates:['2027-02-27','2027-02-28','2027-03-01'] }
+  { label:'성탄 연휴', dates:['2026-12-25','2026-12-26','2026-12-27'] },
+  { label:'새해 연휴', dates:['2027-01-01','2027-01-02','2027-01-03'] },
+  { label:'삼일절 연휴', dates:['2027-02-27','2027-02-28','2027-03-01'] }
 ];
+const RED_DAYS = ['2026-12-25', '2027-01-01', '2027-03-01'];
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
 // ── 공공자료 캠핑장(camps.json) → 앱에서 쓰는 모양으로 바꾸기 ──
@@ -208,7 +209,14 @@ function driveTime(site, home, km) {
 }
 function driveMinutes(km) { return 3 + km * 1.35 / (30 + Math.min(45, km * 0.5) + Math.max(0, Math.min(12, (km - 120) / 10))) * 60; }
 function dowOf(dateStr) { return new Date(dateStr + 'T00:00:00Z').getUTCDay(); }
-function dayLabel(dateStr) { const p = dateStr.split('-').map(Number); return DOW[dowOf(dateStr)] + ' ' + p[1] + '/' + p[2]; }
+function dayLabel(dateStr) { const p = dateStr.split('-').map(Number); return p[1] + '/' + p[2] + '(' + DOW[dowOf(dateStr)] + ')'; }
+// 여러 날은 12/26(토)~27(일) 처럼 짧게
+function rangeLabel(ds) {
+  if (!ds.length) return ''; if (ds.length === 1) return dayLabel(ds[0]);
+  const a = ds[0], b = ds[ds.length - 1], gap = (Date.parse(b) - Date.parse(a)) / 864e5;
+  if (gap !== ds.length - 1) return ds.map(dayLabel).join(', ');
+  return dayLabel(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? dayLabel(b).split('/')[1] : dayLabel(b));
+}
 function weatherInfo(code) {
   if (code === 0) return ['sun', '맑음'];
   if (code === 1 || code === 2) return ['partly', '대체로 맑음'];
@@ -285,6 +293,7 @@ function rankSites(forecasts, sites, selectedDates, opts) {
     if (s.seasons && bits.some(b => !(s.seasons & b))) return; // 그 계절에 안 여는 곳
     const km = haversineKm(HOME.lat, HOME.lon, s.lat, s.lon);
     if (km > opts.maxKm) return;
+    if (opts.maxMin && driveTime(s, HOME, km) > opts.maxMin) return;
     const fc = forecasts[s.wx !== undefined ? s.wx : idx]; if (!fc || !fc.daily) return;
     const days = daysFor(fc).filter(d => selectedDates.includes(d.date));
     const noWx = days.length === 0;
@@ -362,8 +371,8 @@ function candidateWindows(dates) {
   dates.forEach((d, i) => {
     const dw = dowOf(d), next = dates[i + 1];
     if (dw === 0) w.push({ label: dayLabel(d) + ' 당일', dates: [d], mode: 'day', bonus: 2 });
-    if (dw === 6 && next && dowOf(next) === 0) w.push({ label: dayLabel(d) + ' ~ ' + dayLabel(next), dates: [d, next], mode: 'trip', bonus: 0 });
-    if (dw === 0 && next && dowOf(next) === 1) w.push({ label: dayLabel(d) + ' ~ ' + dayLabel(next) + ' 체험학습', dates: [d, next], mode: 'trip', bonus: 1 });
+    if (dw === 6 && next && dowOf(next) === 0) w.push({ label: rangeLabel([d, next]), dates: [d, next], mode: 'trip', bonus: 0 });
+    if (dw === 0 && next && dowOf(next) === 1) w.push({ label: rangeLabel([d, next]), dates: [d, next], mode: 'trip', bonus: 1 });
   });
   return w;
 }
@@ -376,22 +385,13 @@ function suggestDates(forecasts, sites, forecastDates, opts) {
   });
   return res.sort((a, b) => b.score - a.score).slice(0, 4);
 }
-function presetDates(id, forecastDates, todayStr) {
-  const sat = forecastDates.filter(d => dowOf(d) === 6), sun = forecastDates.filter(d => dowOf(d) === 0);
-  const after = (d, dw) => forecastDates.find(x => x > d && dowOf(x) === dw);
-  if (id === 'sunday') return sun[0] ? { dates: [sun[0]], mode: 'day' } : null;
-  if (id === 'sat5') { const s = sat[0]; const u = s && after(s, 0); return s && u ? { dates: [s, u], mode: 'late' } : null; }
-  if (id === 'sunmon') { const s = sun[0]; const m = s && after(s, 1); return s && m ? { dates: [s, m], mode: 'trip' } : null; }
-  if (id === 'thisWknd' || id === 'nextWknd') {
-    const s = sat[id === 'thisWknd' ? 0 : 1]; const u = s && after(s, 0);
-    return s ? { dates: [s, u].filter(Boolean), mode: 'trip' } : null;
-  }
-  if (id === 'holiday') {
-    const h = HOLIDAYS.find(x => x.dates[x.dates.length - 1] >= todayStr);
-    return h ? { dates: h.dates, mode: 'trip', label: h.label } : null;
-  }
-  return null;
+// 날짜 하나를 누르면: 당일은 그날만, 1박은 다음 날까지
+function datesFrom(d, mode, forecastDates) {
+  if (mode === 'day') return [d];
+  const n = forecastDates[forecastDates.indexOf(d) + 1]; return n ? [d, n] : null;
 }
+function nextHoliday(todayStr) { return HOLIDAYS.find(x => x.dates[0] >= todayStr) || null; }
+function isRedDay(d) { return dowOf(d) === 0 || RED_DAYS.includes(d); }
 // 카드 버튼 4개: 검색 · 예약 · 길찾기 · 전화 (한 곳에 한 번씩만)
 function actionsFor(site) {
   const q = s => 'https://search.naver.com/search.naver?query=' + encodeURIComponent(s);
@@ -409,7 +409,7 @@ function actionsFor(site) {
   };
 }
 function siteShareText(r, selectedDates, bookUrl) {
-  const s = r.site, when = selectedDates.map(dayLabel).join(', ');
+  const s = r.site, when = rangeLabel(selectedDates);
   const wx = r.days.map(d => dayLabel(d.date) + ' ' + weatherInfo(d.code)[1] + ' ' + Math.round(d.tmin) + '~' + Math.round(d.tmax) + '°').join(' / ');
   return [s.n + ' (' + s.area + ')', when + ' · ' + r.score + '점 · ' + HOME.name + '에서 ' + driveText(r.min), wx, priceLine(s, r.mode).known ? '요금: ' + priceLine(s, r.mode).text + ' (참고)' : '', bookUrl ? '예약: ' + bookUrl : ''].filter(Boolean).join('\n');
 }
