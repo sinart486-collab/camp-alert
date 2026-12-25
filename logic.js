@@ -295,10 +295,12 @@ function rankSites(forecasts, sites, selectedDates, opts) {
 }
 function driveText(min) { return '약 ' + driveRaw(min); }
 function driveRaw(min) { const h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m || !h ? m + '분' : ''); }
+const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+function wetWord(r) { return r.days.some(d => isSnow(d.code)) ? '눈' : '비'; }
 function weatherPhrase(r) {
   if (r.noWx) return { ic: 'calendar', t: '예보는 약 2주 전부터 나와요' };
   const maxPop = Math.max(...r.days.map(d => d.pop ?? 0));
-  if (r.rainy) return { ic: 'umbrella', t: '비 소식 (최대 ' + Math.round(maxPop) + '%)' };
+  if (r.rainy) return { ic: 'umbrella', t: wetWord(r) + ' 소식 (최대 ' + Math.round(maxPop) + '%)' };
   if (maxPop <= 20) return { ic: 'sun', t: '비 걱정 없어요' };
   return { ic: 'partly', t: '비 가능성 낮아요 (' + Math.round(maxPop) + '%)' };
 }

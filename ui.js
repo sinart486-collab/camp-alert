@@ -83,7 +83,7 @@
   ];
   const KINDS = [
     { id:'tent',   icon:'tent',  label:'캠핑' },
-    { id:'picnic', icon:'car',   label:'차크닉·노지' },
+    { id:'picnic', icon:'car',   label:'차크닉·노지', short:'차크닉' },
     { id:'forest', icon:'tree',  label:'휴양림' },
     { id:'glamp',  icon:'cabin', label:'글램핑' },
     { id:'all',    icon:'grid',  label:'전체' }
@@ -191,7 +191,7 @@
     const picnic = state.kind === 'picnic';
     document.querySelectorAll('.camponly').forEach(e => { e.hidden = picnic; });
     const n = (state.maxKm !== 250 ? 1 : 0) + (HOME.name !== '진해' ? 1 : 0) + (picnic ? 0 : (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0));
-    $('sumKind').textContent = (KINDS.find(k => k.id === state.kind) || KINDS[0]).label;
+    const kd = KINDS.find(k => k.id === state.kind) || KINDS[0]; $('sumKind').textContent = kd.short || kd.label;
     $('sumWhen').textContent = state.selected.length ? dayLabel(state.selected[0]) + (state.selected.length > 1 ? '~' : '') : '고르기';
     $('sumTaste').textContent = conceptObj().label;
     $('sumCond').textContent = n ? n + '개 바꿈' : state.maxKm + 'km';
@@ -305,7 +305,7 @@
     body.appendChild(actionsRow(r));
     return body;
   }
-  function tagInfo(r) { if (r.site.ban) return { cls: 'bad', text: '금지' }; const b = band(r.score); return { cls: r.rainy ? 'bad' : b[1], text: r.rainy ? '비 예보' : r.noWx ? '예보 전' : b[0] }; }
+  function tagInfo(r) { if (r.site.ban) return { cls: 'bad', text: '금지' }; const b = band(r.score); return { cls: r.rainy ? 'bad' : b[1], text: r.rainy ? wetWord(r) + ' 예보' : r.noWx ? '예보 전' : b[0] }; }
   function makeCard(r, i, hero) {
     const s = r.site, c = conceptObj(), t = tagInfo(r);
     const li = el('li');
@@ -320,7 +320,7 @@
       ring.innerHTML = '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - r.score / 100)).toFixed(1) + '"/></svg>';
       ring.appendChild(el('b', '', String(r.score))); ring.setAttribute('aria-label', r.score + '점'); sb.appendChild(ring);
       const tx = el('div'), v = el('div', 'v'); v.textContent = t.text; tx.appendChild(v);
-      const wp = weatherPhrase(r); tx.appendChild(it(wp.ic, wp.t, 'div', 'w')); sb.appendChild(tx); head.appendChild(sb);
+      const wp = weatherPhrase(r); if (r.rainy) wp.t = '확률 ' + Math.round(Math.max(...r.days.map(d => d.pop ?? 0))) + '%'; tx.appendChild(it(wp.ic, wp.t, 'div', 'w')); sb.appendChild(tx); head.appendChild(sb);
       if (r.days.length) head.appendChild(daysStrip(r));
       card.appendChild(head);
       const below = el('div', 'below'); below.appendChild(makeBody(r, true)); card.appendChild(below);
@@ -339,7 +339,7 @@
 
   // ── 추천 화면 ──
   function makeSuggest() {
-    const sug = suggestDates(state.forecasts, state.all, state.dates, opts());
+    const sug = suggestDates(state.forecasts, state.all, state.dates, opts()).filter(x => !x.rainy);
     if (!sug.length) return null;
     const box = el('li', 'sug');
     box.appendChild(el('h3', 'q', '가기 좋은 날'));
@@ -358,7 +358,7 @@
   }
   function render() {
     renderControls(); renderHome(); updateFavNum();
-    const list = $('list'), rain = $('rainBox'); list.textContent = ''; rain.hidden = true;
+    const list = $('list'); list.textContent = '';
     $('moreBtn').hidden = true;
     if (!state.forecasts) return;
     if (!state.selected.length) { showStatus('위에서 가는 날을 골라주세요'); return; }
@@ -366,16 +366,14 @@
     if (!state.ranked.length) { showStatus('조건에 맞는 곳이 없어요. 거리를 늘리거나 조건을 풀어보세요'); return; }
     $('status').hidden = true;
     const top = state.ranked[0], poor = top.rainy || (!top.noWx && top.score < 50);
-    if (poor) {
-      rain.hidden = false; rain.textContent = '';
-      rain.appendChild(el('b', '', '이 날은 비 소식이 넓게 있어요'));
-      rain.appendChild(el('div', '', '아래 “가기 좋은 날”에서 다른 날을 골라보세요. 그래도 가고 싶다면 차 뒷문 지붕 밑 캠크닉도 좋아요 (V2L은 사용 가능 전력 확인).'));
-      const a = el('a', 'btn', '근처 전망 좋은 곳 찾기'); a.href = 'https://map.kakao.com/link/search/' + encodeURIComponent((HOME.name === '내 위치' ? '근처' : HOME.name) + ' 바다 전망 주차'); a.target = '_blank'; a.rel = 'noopener'; rain.appendChild(a);
-    }
     const sugLi = makeSuggest();
-    if (sugLi && poor) list.appendChild(sugLi);
     list.appendChild(makeCard(top, 0, true));
-    if (sugLi && !poor) list.appendChild(sugLi);
+    if (sugLi) list.appendChild(sugLi);
+    if (sugLi && poor) { // 날씨가 나쁜 날엔 1위 카드 안의 작은 버튼으로 '가기 좋은 날'까지 바로 내려가요
+      const b = el('button', 'other', '다른 날 보기'); b.type = 'button';
+      b.addEventListener('click', () => { const y = sugLi.getBoundingClientRect().top + window.scrollY - 16; window.scrollTo({ top: y, behavior: 'smooth' }); });
+      list.querySelector('.hero .scorebox').appendChild(b);
+    }
     const rest = state.ranked.slice(1, state.shown);
     if (rest.length) {
       const li = el('li'); const h = el('h3', 'q'); h.appendChild(document.createTextNode('다음 추천 ')); h.appendChild(el('span', 'count', '조건에 맞는 곳 ' + state.ranked.length + '곳')); li.appendChild(h);
