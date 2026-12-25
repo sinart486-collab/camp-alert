@@ -263,7 +263,7 @@
   function makeBody(r, hero) {
     const s = r.site, body = el('div', 'cbody');
     if (!hero) {
-      const wp = weatherPhrase(r), rs = el('p', 'reason'); rs.appendChild(it(wp.ic, wp.t)); rs.appendChild(el('span', 'stars', starsFor(s, effConcept()))); body.appendChild(rs);
+      const wp = weatherPhrase(r), rs = el('p', 'reason'); rs.appendChild(it(wp.ic, wp.t)); body.appendChild(rs);
       if (r.days.length) body.appendChild(daysStrip(r));
     }
     const feats = el('div', 'feats'), kl = KIND_LABEL[s.kind] || KIND_LABEL.camp;
@@ -319,7 +319,7 @@
       const sb = el('div', 'scorebox'), ring = el('div', 'ring' + (t.cls === 'bad' ? ' bad' : '')), C = 2 * Math.PI * 29;
       ring.innerHTML = '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - r.score / 100)).toFixed(1) + '"/></svg>';
       ring.appendChild(el('b', '', String(r.score))); ring.setAttribute('aria-label', r.score + '점'); sb.appendChild(ring);
-      const tx = el('div'), v = el('div', 'v'); v.appendChild(document.createTextNode(t.text + ' ')); v.appendChild(el('span', 'stars', starsFor(s, effConcept()))); tx.appendChild(v);
+      const tx = el('div'), v = el('div', 'v'); v.textContent = t.text; tx.appendChild(v);
       const wp = weatherPhrase(r); tx.appendChild(it(wp.ic, wp.t, 'div', 'w')); sb.appendChild(tx); head.appendChild(sb);
       if (r.days.length) head.appendChild(daysStrip(r));
       card.appendChild(head);
@@ -359,7 +359,7 @@
   function render() {
     renderControls(); renderHome(); updateFavNum();
     const list = $('list'), rain = $('rainBox'); list.textContent = ''; rain.hidden = true;
-    $('copyBtn').hidden = true; $('moreBtn').hidden = true; $('copyMsg').textContent = '';
+    $('moreBtn').hidden = true;
     if (!state.forecasts) return;
     if (!state.selected.length) { showStatus('위에서 가는 날을 골라주세요'); return; }
     state.ranked = rankSites(state.forecasts, state.all, state.selected, opts());
@@ -382,7 +382,6 @@
       li.appendChild(rankGroup(rest, 1)); list.appendChild(li);
     }
     $('moreBtn').hidden = state.ranked.length <= state.shown;
-    const cb = $('copyBtn'); cb.hidden = false; cb.textContent = ''; cb.appendChild(icon('copy')); cb.appendChild(document.createTextNode('카톡으로 보낼 요약 복사'));
   }
 
   // ── 이름·지역 검색 ──
@@ -496,10 +495,6 @@
     if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     $('shareMsg').textContent = (await copyText(SHARE_URL)) ? '링크를 복사했어요. 카톡에 붙여넣으세요' : '복사가 막혔어요: ' + SHARE_URL;
   });
-  $('copyBtn').addEventListener('click', async () => {
-    const ok = await copyText(shareText(state.ranked, state.selected, conceptObj().label));
-    $('copyMsg').textContent = ok ? '복사했어요. 카톡에 붙여넣으세요' : '복사가 막혔어요';
-  });
   $('moreBtn').addEventListener('click', () => { state.shown += 10; render(); });
 
   // ── 조건 입력 ──
@@ -554,7 +549,6 @@
     render(); if (state.tab !== 'reco') setTab(state.tab); if ($('q').value) doSearch();
   }
   async function start(force) {
-    $('refreshBtn').classList.add('spin');
     try {
       if (!state.points.length) {
         showStatus('캠핑장을 불러오는 중이에요', 'load');
@@ -569,9 +563,7 @@
         catch (e) { if (!state.forecasts) throw e; state.stale = true; renderHome(); }   // 새로 못 받아도 저장본으로 계속 써요
       }
     } catch (e) { if (!state.forecasts) showStatus('날씨를 못 불러왔어요. 아래 버튼을 눌러 다시 해보세요', 'err', true); }
-    $('refreshBtn').classList.remove('spin');
   }
-  $('refreshBtn').addEventListener('click', () => start(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.forecasts && state.wxTime && Date.now() - state.wxTime > 2 * 3600 * 1000) start(true); else if (!document.hidden) renderHome(); });
 
   const sh = load('camp5.home', null); if (sh && isFinite(sh.lat) && isFinite(sh.lon) && sh.name) { HOME.name = sh.name; HOME.lat = sh.lat; HOME.lon = sh.lon; }

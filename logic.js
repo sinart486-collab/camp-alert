@@ -235,13 +235,6 @@ function fitScore(site, concept, hasWeekday) {
     default:        return pct(site.v) * 0.3 + pct(site.s) * 0.3 + pct(site.q) * 0.2 + pct(site.f) * 0.2;
   }
 }
-function starsFor(site, concept) {
-  let n;
-  if (concept === 'family') n = Math.round((site.f + site.k) / 2);
-  else if (concept === 'all') n = Math.round((site.v + site.s + site.q + site.f) / 4);
-  else { const c = CONCEPTS.find(x => x.id === concept); n = c && c.field ? site[c.field] : 3; }
-  return '★'.repeat(n) + '☆'.repeat(5 - n);
-}
 const dayCache = new WeakMap();
 function daysFor(fc) { let d = dayCache.get(fc); if (!d) { d = buildDays(fc.daily); dayCache.set(fc, d); } return d; }
 const isSpot = kind => kind === 'picnic' || kind === 'wild';
@@ -389,11 +382,6 @@ function actionsFor(site) {
     nav: site.approx ? 'https://map.kakao.com/link/search/' + encodeURIComponent(site.n) : 'https://map.kakao.com/link/to/' + encodeURIComponent(site.n) + ',' + site.lat + ',' + site.lon,
     tel: site.tel ? 'tel:' + site.tel.replace(/[^0-9]/g, '') : null
   };
-}
-function shareText(ranked, selectedDates, conceptLabel) {
-  const when = selectedDates.map(dayLabel).join(', ');
-  const top = ranked.slice(0, 3).map((r, i) => (i + 1) + '. ' + r.site.n + ' (' + r.site.area + ') ' + r.score + '점');
-  return '[캠핑 추천 · ' + conceptLabel + '] ' + when + '\n' + top.join('\n');
 }
 function siteShareText(r, selectedDates, bookUrl) {
   const s = r.site, when = selectedDates.map(dayLabel).join(', ');
