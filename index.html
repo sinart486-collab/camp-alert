@@ -320,7 +320,6 @@ input[type=search]::-webkit-search-cancel-button{display:none}
         <button class="from" id="fromBtn" type="button" aria-label="출발지 바꾸기"><span class="ic" data-ic="pin"></span><b id="fromName">진해</b> 출발<span id="wxAgo"></span></button>
       </div>
       <div class="tools">
-        <button class="iconbtn" id="refreshBtn" type="button" aria-label="날씨 새로고침" data-ic="refresh"></button>
         <button class="iconbtn" id="searchBtn" type="button" aria-label="이름으로 찾기" data-ic="search"></button>
       </div>
     </header>
@@ -386,8 +385,6 @@ input[type=search]::-webkit-search-cancel-button{display:none}
         <ol id="list" class="results" aria-label="추천 순위"></ol>
         <div class="endbtns">
           <button class="btn" id="moreBtn" type="button" hidden>더 보기</button>
-          <button class="btn fill" id="copyBtn" type="button" hidden></button>
-          <p class="foot" id="copyMsg" role="status"></p>
         </div>
       </div>
     </div>
@@ -433,7 +430,6 @@ input[type=search]::-webkit-search-cancel-button{display:none}
       <ul class="about">
         <li><span class="ic" data-ic="check"></span><span><b>직접 확인</b> 표시가 있는 곳은 요금과 시설을 확인했어요</span></li>
         <li><span class="ic" data-ic="info"></span><span>나머지는 <b>공공자료</b> 기본 정보예요. 예약 전에 전화로 확인하세요</span></li>
-        <li><span class="ic" data-ic="star"></span><span>별점은 시설 정보로 계산한 추정이에요. 후기가 아니에요</span></li>
         <li><span class="ic" data-ic="coin"></span><span>요금은 <b>가까운 30여 곳</b>만 찾아 넣었어요 (2026년 12월 기준). 나머지는 금액 대신 국립·공공 여부를 보여줘요</span></li>
         <li><span class="ic" data-ic="car"></span><span><b>차크닉·노지</b> 50곳은 기사·후기로 찾았어요 (2026년 12월). 야영·취사 규정은 자주 바뀌니 현장 안내판을 따르세요</span></li>
         <li><span class="ic" data-ic="calendar"></span><span>빈자리와 특가는 못 가져와요. 예약 버튼에서 확인하세요</span></li>
@@ -688,13 +684,6 @@ function fitScore(site, concept, hasWeekday) {
     default:        return pct(site.v) * 0.3 + pct(site.s) * 0.3 + pct(site.q) * 0.2 + pct(site.f) * 0.2;
   }
 }
-function starsFor(site, concept) {
-  let n;
-  if (concept === 'family') n = Math.round((site.f + site.k) / 2);
-  else if (concept === 'all') n = Math.round((site.v + site.s + site.q + site.f) / 4);
-  else { const c = CONCEPTS.find(x => x.id === concept); n = c && c.field ? site[c.field] : 3; }
-  return '★'.repeat(n) + '☆'.repeat(5 - n);
-}
 const dayCache = new WeakMap();
 function daysFor(fc) { let d = dayCache.get(fc); if (!d) { d = buildDays(fc.daily); dayCache.set(fc, d); } return d; }
 const isSpot = kind => kind === 'picnic' || kind === 'wild';
@@ -842,11 +831,6 @@ function actionsFor(site) {
     nav: site.approx ? 'https://map.kakao.com/link/search/' + encodeURIComponent(site.n) : 'https://map.kakao.com/link/to/' + encodeURIComponent(site.n) + ',' + site.lat + ',' + site.lon,
     tel: site.tel ? 'tel:' + site.tel.replace(/[^0-9]/g, '') : null
   };
-}
-function shareText(ranked, selectedDates, conceptLabel) {
-  const when = selectedDates.map(dayLabel).join(', ');
-  const top = ranked.slice(0, 3).map((r, i) => (i + 1) + '. ' + r.site.n + ' (' + r.site.area + ') ' + r.score + '점');
-  return '[캠핑 추천 · ' + conceptLabel + '] ' + when + '\n' + top.join('\n');
 }
 function siteShareText(r, selectedDates, bookUrl) {
   const s = r.site, when = selectedDates.map(dayLabel).join(', ');
@@ -1124,7 +1108,7 @@ function buildForecastUrl(sites) {
   function makeBody(r, hero) {
     const s = r.site, body = el('div', 'cbody');
     if (!hero) {
-      const wp = weatherPhrase(r), rs = el('p', 'reason'); rs.appendChild(it(wp.ic, wp.t)); rs.appendChild(el('span', 'stars', starsFor(s, effConcept()))); body.appendChild(rs);
+      const wp = weatherPhrase(r), rs = el('p', 'reason'); rs.appendChild(it(wp.ic, wp.t)); body.appendChild(rs);
       if (r.days.length) body.appendChild(daysStrip(r));
     }
     const feats = el('div', 'feats'), kl = KIND_LABEL[s.kind] || KIND_LABEL.camp;
@@ -1180,7 +1164,7 @@ function buildForecastUrl(sites) {
       const sb = el('div', 'scorebox'), ring = el('div', 'ring' + (t.cls === 'bad' ? ' bad' : '')), C = 2 * Math.PI * 29;
       ring.innerHTML = '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="bg" cx="34" cy="34" r="29"/><circle class="fg" cx="34" cy="34" r="29" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - r.score / 100)).toFixed(1) + '"/></svg>';
       ring.appendChild(el('b', '', String(r.score))); ring.setAttribute('aria-label', r.score + '점'); sb.appendChild(ring);
-      const tx = el('div'), v = el('div', 'v'); v.appendChild(document.createTextNode(t.text + ' ')); v.appendChild(el('span', 'stars', starsFor(s, effConcept()))); tx.appendChild(v);
+      const tx = el('div'), v = el('div', 'v'); v.textContent = t.text; tx.appendChild(v);
       const wp = weatherPhrase(r); tx.appendChild(it(wp.ic, wp.t, 'div', 'w')); sb.appendChild(tx); head.appendChild(sb);
       if (r.days.length) head.appendChild(daysStrip(r));
       card.appendChild(head);
@@ -1220,7 +1204,7 @@ function buildForecastUrl(sites) {
   function render() {
     renderControls(); renderHome(); updateFavNum();
     const list = $('list'), rain = $('rainBox'); list.textContent = ''; rain.hidden = true;
-    $('copyBtn').hidden = true; $('moreBtn').hidden = true; $('copyMsg').textContent = '';
+    $('moreBtn').hidden = true;
     if (!state.forecasts) return;
     if (!state.selected.length) { showStatus('위에서 가는 날을 골라주세요'); return; }
     state.ranked = rankSites(state.forecasts, state.all, state.selected, opts());
@@ -1243,7 +1227,6 @@ function buildForecastUrl(sites) {
       li.appendChild(rankGroup(rest, 1)); list.appendChild(li);
     }
     $('moreBtn').hidden = state.ranked.length <= state.shown;
-    const cb = $('copyBtn'); cb.hidden = false; cb.textContent = ''; cb.appendChild(icon('copy')); cb.appendChild(document.createTextNode('카톡으로 보낼 요약 복사'));
   }
 
   // ── 이름·지역 검색 ──
@@ -1357,10 +1340,6 @@ function buildForecastUrl(sites) {
     if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     $('shareMsg').textContent = (await copyText(SHARE_URL)) ? '링크를 복사했어요. 카톡에 붙여넣으세요' : '복사가 막혔어요: ' + SHARE_URL;
   });
-  $('copyBtn').addEventListener('click', async () => {
-    const ok = await copyText(shareText(state.ranked, state.selected, conceptObj().label));
-    $('copyMsg').textContent = ok ? '복사했어요. 카톡에 붙여넣으세요' : '복사가 막혔어요';
-  });
   $('moreBtn').addEventListener('click', () => { state.shown += 10; render(); });
 
   // ── 조건 입력 ──
@@ -1415,7 +1394,6 @@ function buildForecastUrl(sites) {
     render(); if (state.tab !== 'reco') setTab(state.tab); if ($('q').value) doSearch();
   }
   async function start(force) {
-    $('refreshBtn').classList.add('spin');
     try {
       if (!state.points.length) {
         showStatus('캠핑장을 불러오는 중이에요', 'load');
@@ -1430,9 +1408,7 @@ function buildForecastUrl(sites) {
         catch (e) { if (!state.forecasts) throw e; state.stale = true; renderHome(); }   // 새로 못 받아도 저장본으로 계속 써요
       }
     } catch (e) { if (!state.forecasts) showStatus('날씨를 못 불러왔어요. 아래 버튼을 눌러 다시 해보세요', 'err', true); }
-    $('refreshBtn').classList.remove('spin');
   }
-  $('refreshBtn').addEventListener('click', () => start(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.forecasts && state.wxTime && Date.now() - state.wxTime > 2 * 3600 * 1000) start(true); else if (!document.hidden) renderHome(); });
 
   const sh = load('camp5.home', null); if (sh && isFinite(sh.lat) && isFinite(sh.lon) && sh.name) { HOME.name = sh.name; HOME.lat = sh.lat; HOME.lon = sh.lon; }
