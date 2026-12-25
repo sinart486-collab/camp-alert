@@ -1,4 +1,4 @@
-const CACHE = 'camp-v15';
+const CACHE = 'camp-v16';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-v5-192.png', './icon-v5-512.png', './qr-v4.png', './camps.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
