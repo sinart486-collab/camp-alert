@@ -309,6 +309,43 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .ring.bad b{color:#ff8a7a}
 .scorebox .v,.scorebox .w{white-space:nowrap}
 @media (max-width:350px){.scorebox{flex-wrap:wrap}.other{margin-left:0}}
+
+/* 달력 · 고르는 단추 */
+.qrow{display:flex;justify-content:space-between;align-items:baseline}
+.qrow span{color:var(--muted);font-size:.86rem;font-weight:600}
+.tiles.t3{grid-template-columns:repeat(3,1fr)}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:var(--sub);font:inherit;font-size:.94rem;font-weight:600;min-height:44px;border-radius:11px;cursor:pointer;white-space:nowrap;padding:0 4px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px;margin-top:12px}
+.cal .dw{text-align:center;font-size:.78rem;font-weight:600;color:var(--muted);padding-bottom:2px}
+.cal .red{color:var(--bad)}
+.cd{border:0;background:none;color:var(--fg);font:inherit;border-radius:14px;min-height:64px;padding:7px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-width:0}
+.cd b{font-size:1.08rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.cd .ic{width:20px;height:20px;color:var(--muted)}
+.cd .ic.wet{color:var(--bad)}
+.cd small{font-size:.68rem;line-height:1;min-height:.68rem;color:var(--muted)}
+.cd:active{background:var(--soft)}
+.cd:disabled{opacity:.35;cursor:default}
+.cd[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.cd[aria-pressed="true"] .ic{color:var(--amber)}
+.cd[aria-pressed="true"] small{color:inherit}
+.cd.s0{border-radius:14px 0 0 14px}.cd.sm{border-radius:0}.cd.s1{border-radius:0 14px 14px 0}
+.holi{width:100%;margin-top:12px;border:1px solid var(--line2);background:var(--surface);color:var(--fg);font:inherit;border-radius:14px;min-height:50px;padding:0 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:.94rem}
+.holi[hidden]{display:none}
+.holi span{color:var(--muted);font-weight:500}
+.holi[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.holi[aria-pressed="true"] span{color:inherit}
+.far{padding:14px 0;border-top:1px solid var(--line)}
+.far .st{display:block;margin-bottom:10px}
+.days.one .day{max-width:none;flex-direction:row;justify-content:space-between;padding:12px 16px}
+.days.one .day .d{font-size:.9rem}.days.one .day .t{font-size:.95rem}.days.one .day .r{font-size:.86rem}
+.tile{letter-spacing:-.03em}
+.sumb small{white-space:nowrap;letter-spacing:-.03em}
+:root{--pickic:#f2b84b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pickic:#9a5b00}}
+:root[data-theme="dark"]{--pickic:#9a5b00}
+.cd[aria-pressed="true"] .ic,.tile[aria-pressed="true"] .ic,.chip[aria-pressed="true"] .ic,.sumb[aria-expanded="true"] small{color:var(--pickic)}
 </style>
 </head>
 <body>
@@ -334,34 +371,32 @@ input[type=search]::-webkit-search-cancel-button{display:none}
     <div class="pane on" id="recoWrap">
       <div class="sum" id="sumBar" role="group" aria-label="고른 조건">
         <button class="sumb" type="button" data-open="kind" aria-expanded="false"><small>무엇</small><b id="sumKind"></b></button>
-        <button class="sumb" type="button" data-open="when" aria-expanded="false"><small>언제</small><b id="sumWhen"></b></button>
+        <button class="sumb" type="button" data-open="when" aria-expanded="false"><small id="sumStay">언제</small><b id="sumWhen"></b></button>
         <button class="sumb" type="button" data-open="taste" aria-expanded="false"><small>취향</small><b id="sumTaste"></b></button>
-        <button class="sumb" type="button" data-open="cond" aria-expanded="false"><small>조건</small><b id="sumCond"></b></button>
+        <button class="sumb" type="button" data-open="cond" aria-expanded="false"><small>거리·조건</small><b id="sumCond"></b></button>
       </div>
 
       <section class="pick" data-pick="kind" aria-label="종류" hidden>
         <h3 class="q">무엇을 할까요?</h3>
-        <div class="chips" id="kindChips" role="group" aria-label="종류"></div>
+        <div class="tiles t3" id="kindChips" role="group" aria-label="종류"></div>
       </section>
 
       <section class="pick" data-pick="when" aria-label="날짜" hidden>
-        <h3 class="q">언제 가세요?</h3>
-        <div class="chips g2" id="presetChips"></div>
-        <p class="hint" id="presetDesc"></p>
-        <details class="more">
-          <summary class="chev">날짜 직접 고르기</summary>
-          <div class="inner"><div class="chips" id="dayChips"></div><button class="btn done" type="button" data-done>이 날짜로 보기</button></div>
-        </details>
+        <div class="qrow"><h3 class="q">언제 가세요?</h3><span id="calMonth"></span></div>
+        <div class="seg" id="staySeg" role="group" aria-label="당일 또는 1박"></div>
+        <p class="hint" id="stayDesc"></p>
+        <div class="cal" id="cal" role="group" aria-label="달력"></div>
+        <button class="holi" id="holiBtn" type="button" hidden></button>
       </section>
 
-      <section class="pick" data-pick="taste" aria-label="컨셉" hidden>
+      <section class="pick" data-pick="taste" aria-label="취향" hidden>
         <h3 class="q">어떤 곳이 좋아요?</h3>
-        <div class="tiles" id="conceptChips" role="group" aria-label="컨셉"></div>
+        <div class="tiles" id="conceptChips" role="group" aria-label="취향"></div>
         <p class="hint" id="conceptDesc"></p>
       </section>
 
       <section class="pick" data-pick="cond" id="cond" aria-label="조건" hidden>
-        <h3 class="q">조건</h3>
+        <h3 class="q">어디까지 갈까요?</h3>
         <div class="inner">
           <div class="row">
             <label class="st" for="homeSel"><span class="ic" data-ic="pin"></span>출발지</label>
@@ -370,13 +405,10 @@ input[type=search]::-webkit-search-cancel-button{display:none}
               <button class="minibtn" id="gpsBtn" type="button"><span class="ic" data-ic="target"></span>내 위치</button>
             </span>
           </div>
-          <div class="slider">
-            <div class="top2"><label for="dist" id="distLab">진해에서 최대</label><span class="big"><span id="distVal">250</span><small>km</small></span></div>
-            <input id="dist" type="range" min="30" max="300" step="10" value="250">
-          </div>
-          <label class="row camponly"><span class="st"><span class="ic" data-ic="bolt"></span>사이트 전기 있는 곳만</span><input type="checkbox" class="sw" id="needElec"></label>
-          <label class="row camponly"><span class="st"><span class="ic" data-ic="car"></span>차 바로 옆 설치만</span><input type="checkbox" class="sw" id="needCar"></label>
-          <div class="row camponly"><label class="st" for="tent"><span class="ic" data-ic="tent"></span>내 텐트 가로</label><input id="tent" type="number" inputmode="decimal" min="1" max="10" step="0.1" placeholder="4.5 m"></div>
+          <div class="far"><span class="st" id="distLab">진해에서 차로</span><div class="seg" id="timeSeg" role="group" aria-label="차로 가는 시간"></div></div>
+          <label class="row camponly"><span class="st"><span class="ic" data-ic="bolt"></span>전기 쓸 수 있는 곳만</span><input type="checkbox" class="sw" id="needElec"></label>
+          <label class="row camponly"><span class="st"><span class="ic" data-ic="car"></span>차 바로 옆에 텐트 치는 곳만</span><input type="checkbox" class="sw" id="needCar"></label>
+          <div class="row camponly"><label class="st" for="tent"><span class="ic" data-ic="tent"></span>내 텐트 가로 길이</label><input id="tent" type="number" inputmode="decimal" min="1" max="10" step="0.1" placeholder="4.5m"></div>
           <button class="btn done" type="button" data-done>이 조건으로 보기</button>
         </div>
       </section>
@@ -410,7 +442,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
     <h2 class="pt">공유 · 설치</h2>
     <div class="block">
       <h3 class="q">QR로 알려주기</h3>
-      <img class="qr" src="qr-v4.png" alt="주말 캠핑 어디로 앱 QR 코드" width="600" height="629">
+      <img class="qr" src="qr-v5.png" alt="주말 캠핑 어디로 앱 QR 코드" width="600" height="629">
       <div class="rowbtns">
         <button class="btn fill" id="shareBtn" type="button"></button>
         <button class="btn" id="linkBtn" type="button"></button>
@@ -541,20 +573,21 @@ function deriveSpot(p, i) {
 SPOTS.forEach((p, i) => SITES.push(deriveSpot(p, i)));
 const CONCEPTS = [
   { id:'family',  icon:'family', label:'가족', desc:'첫 캠핑에 편한 곳. 차 옆 설치, 편의시설, 놀이터' },
-  { id:'all',     icon:'star', label:'종합', desc:'가격, 경치, 한적함, 편의를 골고루' },
+  { id:'all',     icon:'star', label:'골고루', desc:'가격, 경치, 한적함, 편의를 골고루' },
   { id:'value',   icon:'coin', label:'가성비', desc:'싼 곳 먼저, 평일이면 더 유리해요', field:'v' },
   { id:'scenic',  icon:'mountain', label:'경치', desc:'산, 계곡, 바다 풍경', field:'s' },
-  { id:'quiet',   icon:'moonstar', label:'한적·별', desc:'조용하고 어두운 곳', field:'q' },
-  { id:'comfort', icon:'plug', label:'편의', desc:'샤워와 전기가 편한 곳', field:'f' },
+  { id:'quiet',   icon:'moonstar', label:'조용한 곳', desc:'조용하고 어두운 곳', field:'q' },
+  { id:'comfort', icon:'plug', label:'편한 곳', desc:'샤워와 전기가 편한 곳', field:'f' },
   { id:'autumn',  icon:'leaf', label:'단풍', desc:'단풍과 억새 명소', field:'a' },
   { id:'sea',     icon:'wave', label:'바다', desc:'바다 가까운 곳', field:'z' }
 ];
 // 연휴는 예보가 아직 없어서(약 2주 전부터 나와요) 날씨 없이 조건만으로 골라줘요
 const HOLIDAYS = [
-  { label:'성탄 연휴 12/25~27', dates:['2026-12-25','2026-12-26','2026-12-27'] },
-  { label:'새해 연휴 1/1~3', dates:['2027-01-01','2027-01-02','2027-01-03'] },
-  { label:'삼일절 연휴 2/27~3/1', dates:['2027-02-27','2027-02-28','2027-03-01'] }
+  { label:'성탄 연휴', dates:['2026-12-25','2026-12-26','2026-12-27'] },
+  { label:'새해 연휴', dates:['2027-01-01','2027-01-02','2027-01-03'] },
+  { label:'삼일절 연휴', dates:['2027-02-27','2027-02-28','2027-03-01'] }
 ];
+const RED_DAYS = ['2026-12-25', '2027-01-01', '2027-03-01'];
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
 // ── 공공자료 캠핑장(camps.json) → 앱에서 쓰는 모양으로 바꾸기 ──
@@ -659,7 +692,14 @@ function driveTime(site, home, km) {
 }
 function driveMinutes(km) { return 3 + km * 1.35 / (30 + Math.min(45, km * 0.5) + Math.max(0, Math.min(12, (km - 120) / 10))) * 60; }
 function dowOf(dateStr) { return new Date(dateStr + 'T00:00:00Z').getUTCDay(); }
-function dayLabel(dateStr) { const p = dateStr.split('-').map(Number); return DOW[dowOf(dateStr)] + ' ' + p[1] + '/' + p[2]; }
+function dayLabel(dateStr) { const p = dateStr.split('-').map(Number); return p[1] + '/' + p[2] + '(' + DOW[dowOf(dateStr)] + ')'; }
+// 여러 날은 12/26(토)~27(일) 처럼 짧게
+function rangeLabel(ds) {
+  if (!ds.length) return ''; if (ds.length === 1) return dayLabel(ds[0]);
+  const a = ds[0], b = ds[ds.length - 1], gap = (Date.parse(b) - Date.parse(a)) / 864e5;
+  if (gap !== ds.length - 1) return ds.map(dayLabel).join(', ');
+  return dayLabel(a) + '~' + (a.slice(0, 7) === b.slice(0, 7) ? dayLabel(b).split('/')[1] : dayLabel(b));
+}
 function weatherInfo(code) {
   if (code === 0) return ['sun', '맑음'];
   if (code === 1 || code === 2) return ['partly', '대체로 맑음'];
@@ -736,6 +776,7 @@ function rankSites(forecasts, sites, selectedDates, opts) {
     if (s.seasons && bits.some(b => !(s.seasons & b))) return; // 그 계절에 안 여는 곳
     const km = haversineKm(HOME.lat, HOME.lon, s.lat, s.lon);
     if (km > opts.maxKm) return;
+    if (opts.maxMin && driveTime(s, HOME, km) > opts.maxMin) return;
     const fc = forecasts[s.wx !== undefined ? s.wx : idx]; if (!fc || !fc.daily) return;
     const days = daysFor(fc).filter(d => selectedDates.includes(d.date));
     const noWx = days.length === 0;
@@ -813,8 +854,8 @@ function candidateWindows(dates) {
   dates.forEach((d, i) => {
     const dw = dowOf(d), next = dates[i + 1];
     if (dw === 0) w.push({ label: dayLabel(d) + ' 당일', dates: [d], mode: 'day', bonus: 2 });
-    if (dw === 6 && next && dowOf(next) === 0) w.push({ label: dayLabel(d) + ' ~ ' + dayLabel(next), dates: [d, next], mode: 'trip', bonus: 0 });
-    if (dw === 0 && next && dowOf(next) === 1) w.push({ label: dayLabel(d) + ' ~ ' + dayLabel(next) + ' 체험학습', dates: [d, next], mode: 'trip', bonus: 1 });
+    if (dw === 6 && next && dowOf(next) === 0) w.push({ label: rangeLabel([d, next]), dates: [d, next], mode: 'trip', bonus: 0 });
+    if (dw === 0 && next && dowOf(next) === 1) w.push({ label: rangeLabel([d, next]), dates: [d, next], mode: 'trip', bonus: 1 });
   });
   return w;
 }
@@ -827,22 +868,13 @@ function suggestDates(forecasts, sites, forecastDates, opts) {
   });
   return res.sort((a, b) => b.score - a.score).slice(0, 4);
 }
-function presetDates(id, forecastDates, todayStr) {
-  const sat = forecastDates.filter(d => dowOf(d) === 6), sun = forecastDates.filter(d => dowOf(d) === 0);
-  const after = (d, dw) => forecastDates.find(x => x > d && dowOf(x) === dw);
-  if (id === 'sunday') return sun[0] ? { dates: [sun[0]], mode: 'day' } : null;
-  if (id === 'sat5') { const s = sat[0]; const u = s && after(s, 0); return s && u ? { dates: [s, u], mode: 'late' } : null; }
-  if (id === 'sunmon') { const s = sun[0]; const m = s && after(s, 1); return s && m ? { dates: [s, m], mode: 'trip' } : null; }
-  if (id === 'thisWknd' || id === 'nextWknd') {
-    const s = sat[id === 'thisWknd' ? 0 : 1]; const u = s && after(s, 0);
-    return s ? { dates: [s, u].filter(Boolean), mode: 'trip' } : null;
-  }
-  if (id === 'holiday') {
-    const h = HOLIDAYS.find(x => x.dates[x.dates.length - 1] >= todayStr);
-    return h ? { dates: h.dates, mode: 'trip', label: h.label } : null;
-  }
-  return null;
+// 날짜 하나를 누르면: 당일은 그날만, 1박은 다음 날까지
+function datesFrom(d, mode, forecastDates) {
+  if (mode === 'day') return [d];
+  const n = forecastDates[forecastDates.indexOf(d) + 1]; return n ? [d, n] : null;
 }
+function nextHoliday(todayStr) { return HOLIDAYS.find(x => x.dates[0] >= todayStr) || null; }
+function isRedDay(d) { return dowOf(d) === 0 || RED_DAYS.includes(d); }
 // 카드 버튼 4개: 검색 · 예약 · 길찾기 · 전화 (한 곳에 한 번씩만)
 function actionsFor(site) {
   const q = s => 'https://search.naver.com/search.naver?query=' + encodeURIComponent(s);
@@ -860,7 +892,7 @@ function actionsFor(site) {
   };
 }
 function siteShareText(r, selectedDates, bookUrl) {
-  const s = r.site, when = selectedDates.map(dayLabel).join(', ');
+  const s = r.site, when = rangeLabel(selectedDates);
   const wx = r.days.map(d => dayLabel(d.date) + ' ' + weatherInfo(d.code)[1] + ' ' + Math.round(d.tmin) + '~' + Math.round(d.tmax) + '°').join(' / ');
   return [s.n + ' (' + s.area + ')', when + ' · ' + r.score + '점 · ' + HOME.name + '에서 ' + driveText(r.min), wx, priceLine(s, r.mode).known ? '요금: ' + priceLine(s, r.mode).text + ' (참고)' : '', bookUrl ? '예약: ' + bookUrl : ''].filter(Boolean).join('\n');
 }
@@ -945,14 +977,12 @@ function buildForecastUrl(sites) {
   function load(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
   function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
 
-  const PRESETS = [
-    { id:'sunday',   icon:'sun',      label:'일요일 당일',   desc:'낮 날씨와 가까운 곳을 먼저 봐요' },
-    { id:'sat5',     icon:'moon',     label:'토 5시 합류',   desc:'5시 출발, 차 옆에 치는 곳을 먼저 봐요' },
-    { id:'sunmon',   icon:'backpack', label:'일·월 체험학습', desc:'1박, 평일 요금' },
-    { id:'thisWknd', icon:'calendar', label:'이번 주말',     desc:'토·일 1박' },
-    { id:'nextWknd', icon:'calendar', label:'다음 주말',     desc:'토·일 1박' },
-    { id:'holiday',  icon:'flag',     label:'연휴',          desc:'' }
+  const STAYS = [
+    { id:'day',  label:'당일',      desc:'가는 날을 누르세요' },
+    { id:'trip', label:'1박',       desc:'가는 날을 누르면 다음 날까지예요' },
+    { id:'late', label:'저녁 출발', desc:'5시쯤 출발하는 1박이에요. 가는 날을 누르세요' }
   ];
+  const TIMESET = [[60, '1시간'], [120, '2시간'], [180, '3시간'], [0, '전체']];
   const KINDS = [
     { id:'tent',   icon:'tent',  label:'캠핑' },
     { id:'picnic', icon:'car',   label:'차크닉·노지', short:'차크닉' },
@@ -964,7 +994,7 @@ function buildForecastUrl(sites) {
   const CITIES = DRIVE_CITY;
   const TOPO = '<svg viewBox="0 0 300 300" aria-hidden="true"><path d="M150 138c14-6 30 2 32 16s-10 26-26 26-28-10-26-24 8-14 20-18z"/><path d="M146 112c26-12 58 2 62 30s-18 54-50 54-56-22-52-50 18-24 40-34z"/><path d="M140 86c40-18 88 4 94 48s-28 82-76 82-84-34-78-76 26-38 60-54z"/><path d="M134 60c54-24 118 6 126 66s-38 110-102 110S46 190 54 134s34-52 80-74z"/><path d="M128 34c68-30 148 8 158 84s-48 138-128 138S18 198 28 128 70 62 128 34z"/><path d="M122 8c82-36 178 10 190 102S254 276 158 276-10 206 2 122 52 42 122 8z"/></svg>';
 
-  const state = { open: null, forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxKm: 250, concept: 'family',
+  const state = { open: null, forecasts: null, points: [], all: SITES.slice(), dates: [], selected: [], mode: 'trip', preset: null, maxMin: 0, concept: 'family',
     needElec: false, needCar: false, kind: 'tent', tent: null, ranked: [], shown: 10, tab: 'reco', fav: [], check: {}, mine: [], q: '', wxTime: null, stale: false, canInstall: false };
   // 지금 고를 수 있는 취향만: 단풍은 가을(9~11월)에만, 차크닉에선 가성비·편의를 숨겨요
   function visibleConcepts() {
@@ -981,7 +1011,7 @@ function buildForecastUrl(sites) {
   document.querySelectorAll('.sumb').forEach(b => b.addEventListener('click', () => setOpen(b.dataset.open)));
   document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => { state.open = null; renderOpen(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   const todayStr = () => state.dates[0] || new Date().toISOString().slice(0, 10);
-  const opts = extra => Object.assign({ maxKm: state.maxKm, concept: effConcept(), kindFilter: state.kind, mode: state.mode, needElec: state.kind !== 'picnic' && state.needElec, needCar: state.kind !== 'picnic' && state.needCar, tent: state.kind === 'picnic' ? null : state.tent }, extra || {});
+  const opts = extra => Object.assign({ maxKm: state.maxMin ? 9999 : 250, maxMin: state.maxMin, concept: effConcept(), kindFilter: state.kind, mode: state.mode, needElec: state.kind !== 'picnic' && state.needElec, needCar: state.kind !== 'picnic' && state.needCar, tent: state.kind === 'picnic' ? null : state.tent }, extra || {});
   const persist = () => { save('camp5.days', state.selected); save('camp5.mode', state.mode); save('camp5.preset', state.preset); };
   const isFav = id => state.fav.includes(id);
 
@@ -999,7 +1029,7 @@ function buildForecastUrl(sites) {
   function agoText(t) { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? '방금 받은 날씨' : m < 60 ? m + '분 전 날씨' : Math.round(m / 60) + '시간 전 날씨'; }
   function renderHome() {
     $('fromName').textContent = HOME.name;
-    $('distLab').textContent = HOME.name + '에서 최대';
+    $('distLab').textContent = HOME.name + '에서 차로';
     $('wxAgo').textContent = state.wxTime ? ' · ' + agoText(state.wxTime) : '';
     const sel = $('homeSel');
     if (!sel.options.length) CITIES.forEach(c => { const o = el('option', '', c[0]); o.value = c[0]; sel.appendChild(o); });
@@ -1024,48 +1054,69 @@ function buildForecastUrl(sites) {
 
   // ── 선택 칩 ──
   function applySelection(dates, mode, preset) { state.selected = dates; state.mode = mode; state.preset = preset || null; persist(); render(); }
-  function applyPreset(id) {
-    const p = presetDates(id, state.dates, todayStr());
-    if (!p) { state.preset = id; state.selected = []; persist(); render(); return; }
-    applySelection(p.dates, p.mode, id);
+  function applyDefaultDay() { // 처음엔 다가오는 일요일 당일
+    const d = state.dates.find(x => dowOf(x) === 0) || state.dates[0]; applySelection([d], 'day', null);
+  }
+  function setStay(m) {
+    const d0 = state.selected.find(x => state.dates.includes(x)), ds = d0 ? datesFrom(d0, m, state.dates) : null;
+    if (ds) applySelection(ds, m, null); else { state.mode = m; state.preset = null; persist(); render(); }
+  }
+  // 달력: 일~토 한 줄씩. 날씨는 출발지 근처 예보예요
+  function renderCalendar() {
+    const seg = $('staySeg'); seg.textContent = '';
+    STAYS.forEach(t => { const b = el('button', '', t.label); b.type = 'button'; b.setAttribute('aria-pressed', String(state.mode === t.id)); b.addEventListener('click', () => setStay(t.id)); seg.appendChild(b); });
+    $('stayDesc').textContent = (STAYS.find(t => t.id === state.mode) || STAYS[0]).desc;
+    const cal = $('cal'); cal.textContent = '';
+    DOW.forEach((w, i) => cal.appendChild(el('span', 'dw' + (i === 0 ? ' red' : ''), w)));
+    if (!state.dates.length) return;
+    let near = null, nd = 1e9; state.points.forEach((p, i) => { const k = haversineKm(HOME.lat, HOME.lon, p.lat, p.lon); if (k < nd && state.forecasts[i] && state.forecasts[i].daily) { nd = k; near = state.forecasts[i].daily; } });
+    for (let i = 0; i < dowOf(state.dates[0]); i++) cal.appendChild(el('span', ''));
+    const sel = state.selected;
+    state.dates.forEach((d, i) => {
+      const ds = datesFrom(d, state.mode, state.dates), k = sel.indexOf(d), p = d.split('-').map(Number);
+      const k2 = near ? near.time.indexOf(d) : -1, w = k2 >= 0 ? weatherInfo(near.weather_code[k2]) : null;
+      const b = el('button', 'cd' + (isRedDay(d) ? ' red' : '') + (k >= 0 && sel.length > 1 ? (k === 0 ? ' s0' : k === sel.length - 1 ? ' s1' : ' sm') : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', String(k >= 0)); b.setAttribute('aria-label', dayLabel(d) + (w ? ' ' + w[1] : '')); b.disabled = !ds;
+      b.appendChild(el('b', '', p[2] === 1 ? p[1] + '/1' : String(p[2])));
+      if (w) b.appendChild(icon(w[0], ['rain', 'drizzle', 'thunder', 'snow'].includes(w[0]) ? 'wet' : ''));
+      b.appendChild(el('small', '', i === 0 ? '오늘' : ''));
+      b.addEventListener('click', () => { state.open = null; state.shown = 10; applySelection(ds, state.mode, null); });
+      cal.appendChild(b);
+    });
+    const m0 = Number(state.dates[0].slice(5, 7)), m1 = Number(state.dates[state.dates.length - 1].slice(5, 7)); $('calMonth').textContent = m0 === m1 ? m0 + '월' : m0 + '월 ~ ' + m1 + '월';
+    const h = nextHoliday(todayStr()), hb = $('holiBtn'); hb.hidden = !h;
+    if (h) {
+      hb.textContent = ''; hb.appendChild(el('b', '', h.label)); hb.appendChild(el('span', '', rangeLabel(h.dates) + (h.dates.every(d => state.dates.includes(d)) ? '' : ' · 날씨는 아직')));
+      hb.setAttribute('aria-pressed', String(state.preset === 'holiday')); hb.onclick = () => { state.open = null; state.shown = 10; applySelection(h.dates, 'trip', 'holiday'); };
+    }
   }
   function chip(text, pressed, onClick, cls, ic) {
     const b = el('button', 'chip' + (cls ? ' ' + cls : '')); b.type = 'button'; if (ic) b.appendChild(icon(ic)); b.appendChild(el('span', '', text));
     b.setAttribute('aria-pressed', String(pressed)); b.addEventListener('click', onClick); return b;
   }
+  function tile(ic, label, pressed, pick) {
+    const t = el('button', 'tile'); t.type = 'button'; t.setAttribute('aria-pressed', String(pressed)); t.appendChild(icon(ic)); t.appendChild(el('span', '', label));
+    t.addEventListener('click', () => { pick(); state.shown = 10; state.open = null; render(); }); return t;
+  }
   function renderControls() {
-    const pb = $('presetChips'); pb.textContent = '';
-    PRESETS.forEach(p => {
-      const h = p.id === 'holiday' ? presetDates('holiday', state.dates, todayStr()) : null;
-      const label = p.id === 'holiday' ? (h && h.label ? h.label : '연휴') : p.label;
-      pb.appendChild(chip(label, state.preset === p.id, () => { state.open = null; applyPreset(p.id); }, '', p.icon));
-    });
-    const cur = PRESETS.find(p => p.id === state.preset);
-    $('presetDesc').textContent = state.preset === 'holiday' ? '예보는 2주 전부터 나와서, 지금은 날씨 없이 골라요' : (cur ? cur.desc : state.selected.map(dayLabel).join(', '));
-    const box = $('dayChips'); box.textContent = '';
-    state.dates.forEach(d => {
-      const w = dowOf(d);
-      box.appendChild(chip(dayLabel(d), state.selected.includes(d), () => {
-        const sel = state.selected.includes(d) ? state.selected.filter(x => x !== d) : state.selected.concat(d).sort();
-        applySelection(sel, sel.length === 1 ? 'day' : 'trip', null);
-      }, 'sm' + (w === 6 || w === 0 ? ' sat' : '')));
-    });
+    renderCalendar();
     const cb = $('conceptChips'); cb.textContent = '';
     visibleConcepts().forEach(c => {
-      const t = el('button', 'tile'); t.type = 'button'; t.setAttribute('aria-pressed', String(effConcept() === c.id));
-      t.appendChild(icon(c.icon)); t.appendChild(el('span', '', c.label));
-      t.addEventListener('click', () => { state.concept = c.id; save('camp5.concept', c.id); state.shown = 10; state.open = null; render(); }); cb.appendChild(t);
+      cb.appendChild(tile(c.icon, c.label, effConcept() === c.id, () => { state.concept = c.id; save('camp5.concept', c.id); }));
     });
     $('conceptDesc').textContent = conceptObj().desc;
     const kb = $('kindChips'); kb.textContent = '';
-    KINDS.forEach(k => kb.appendChild(chip(k.label, state.kind === k.id, () => { state.kind = k.id; save('camp5.kind', k.id); state.shown = 10; state.open = null; render(); }, '', k.icon)));
+    KINDS.forEach(k => kb.appendChild(tile(k.icon, k.label, state.kind === k.id, () => { state.kind = k.id; save('camp5.kind', k.id); })));
+    const tb = $('timeSeg'); tb.textContent = '';
+    TIMESET.forEach(([m, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(state.maxMin === m)); b.addEventListener('click', () => { state.maxMin = m; save('camp5.min', m); state.shown = 10; render(); }); tb.appendChild(b); });
     const picnic = state.kind === 'picnic';
     document.querySelectorAll('.camponly').forEach(e => { e.hidden = picnic; });
-    const n = (state.maxKm !== 250 ? 1 : 0) + (HOME.name !== '진해' ? 1 : 0) + (picnic ? 0 : (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0));
+    const n = picnic ? 0 : (state.needElec ? 1 : 0) + (state.needCar ? 1 : 0) + (state.tent ? 1 : 0), far = TIMESET.find(x => x[0] === state.maxMin) || TIMESET[3];
     const kd = KINDS.find(k => k.id === state.kind) || KINDS[0]; $('sumKind').textContent = kd.short || kd.label;
-    $('sumWhen').textContent = state.selected.length ? dayLabel(state.selected[0]) + (state.selected.length > 1 ? '~' : '') : '고르기';
+    $('sumWhen').textContent = state.selected.length ? dayLabel(state.selected[0]) : '고르기';
+    $('sumStay').textContent = state.selected.length > 2 ? (state.selected.length - 1) + '박' : state.selected.length === 2 ? '1박' : state.selected.length ? '당일' : '언제';
     $('sumTaste').textContent = conceptObj().label;
-    $('sumCond').textContent = n ? n + '개 바꿈' : state.maxKm + 'km';
+    $('sumCond').textContent = (state.maxMin ? far[1] : n ? '조건' : '전체') + (n ? ' +' + n : '');
     renderOpen();
   }
 
@@ -1120,7 +1171,7 @@ function buildForecastUrl(sites) {
     return row;
   }
   function daysStrip(r) {
-    const days = el('div', 'days');
+    const days = el('div', 'days' + (r.days.length === 1 ? ' one' : ''));
     r.days.forEach(d => {
       const w = weatherInfo(d.code); const cell = el('div', 'day'); cell.title = w[1];
       cell.appendChild(el('div', 'd', dayLabel(d.date)));
@@ -1264,7 +1315,7 @@ function buildForecastUrl(sites) {
     const norm = s => s.replace(/\s+/g, '').toLowerCase(), nq = norm(qv);
     const ids = new Set(state.all.filter(s => norm(s.n).includes(nq) || norm(s.area).includes(nq)).map(s => s.id));
     if (!state.selected.length) { res.appendChild(emptyBox('calendar', '먼저 가는 날을 골라주세요')); return; }
-    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
+    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, maxMin: 0, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
     if (!ranked.length) { res.appendChild(emptyBox('search', '찾는 곳이 없어요')); return; }
     res.appendChild(el('div', 'count', ranked.length + '곳 찾았어요'));
     res.appendChild(rankGroup(ranked.slice(0, 30), 0));
@@ -1279,8 +1330,8 @@ function buildForecastUrl(sites) {
     if (!state.fav.length) { box.appendChild(emptyBox('heart', '마음에 드는 곳에 하트를 눌러보세요')); return; }
     if (!state.forecasts || !state.selected.length) { box.appendChild(emptyBox('', '날씨를 불러오는 중이에요')); return; }
     const ids = new Set(state.fav);
-    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
-    box.appendChild(el('p', 'count', state.selected.map(dayLabel).join(', ') + ' 날씨로 본 순서예요'));
+    const ranked = rankSites(state.forecasts, state.all, state.selected, opts({ maxKm: 9999, maxMin: 0, kindFilter: 'all', needElec: false, needCar: false, tent: null, filter: s => ids.has(s.id) }));
+    box.appendChild(el('p', 'count', rangeLabel(state.selected) + ' 날씨로 본 순서예요'));
     box.appendChild(rankGroup(ranked, 0));
     if (ranked.length < state.fav.length) box.appendChild(el('p', 'hint', '이 날짜에 쉬는 곳은 빠졌어요'));
   }
@@ -1369,7 +1420,6 @@ function buildForecastUrl(sites) {
   $('moreBtn').addEventListener('click', () => { state.shown += 10; render(); });
 
   // ── 조건 입력 ──
-  $('dist').addEventListener('input', e => { state.maxKm = Number(e.target.value); $('distVal').textContent = state.maxKm; save('camp5.km', state.maxKm); state.shown = 10; render(); });
   $('needElec').addEventListener('change', e => { state.needElec = e.target.checked; save('camp5.elec', state.needElec); state.shown = 10; render(); });
   $('needCar').addEventListener('change', e => { state.needCar = e.target.checked; save('camp5.car', state.needCar); state.shown = 10; render(); });
   $('tent').addEventListener('input', e => { const v = parseFloat(e.target.value); state.tent = isFinite(v) && v > 0 ? v : null; save('camp5.tent', state.tent); render(); });
@@ -1416,7 +1466,7 @@ function buildForecastUrl(sites) {
     const sd = load('camp5.days', null), sm = load('camp5.mode', 'trip'), sp = load('camp5.preset', null);
     const keep = Array.isArray(sd) ? sd.filter(x => x >= state.dates[0]) : [];
     if (state.selected.length && state.selected.every(x => state.dates.includes(x))) { /* 지금 고른 날 유지 */ }
-    else if (keep.length) { state.selected = keep; state.mode = sm; state.preset = sp; } else applyPreset('sunday');
+    else if (keep.length && keep.length === sd.length) { state.selected = keep; state.mode = sm; state.preset = sp; } else applyDefaultDay();
     render(); if (state.tab !== 'reco') setTab(state.tab); if ($('q').value) doSearch();
   }
   async function start(force) {
@@ -1438,12 +1488,13 @@ function buildForecastUrl(sites) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.forecasts && state.wxTime && Date.now() - state.wxTime > 2 * 3600 * 1000) start(true); else if (!document.hidden) renderHome(); });
 
   const sh = load('camp5.home', null); if (sh && isFinite(sh.lat) && isFinite(sh.lon) && sh.name) { HOME.name = sh.name; HOME.lat = sh.lat; HOME.lon = sh.lon; }
-  state.maxKm = load('camp5.km', 250); state.needElec = load('camp5.elec', false); state.needCar = load('camp5.car', false);
+  { const o = load('camp5.km', 250), m = load('camp5.min', null); state.maxMin = [0, 60, 120, 180].includes(m) ? m : o >= 220 ? 0 : o >= 130 ? 180 : o >= 60 ? 120 : 60; } // 예전 km 설정은 시간으로 옮겨요
+  state.needElec = load('camp5.elec', false); state.needCar = load('camp5.car', false);
   state.tent = load('camp5.tent', null); state.fav = load('camp5.fav', []); state.check = load('camp5.check', {}); state.mine = load('camp5.mine', []);
   if (!Array.isArray(state.mine)) state.mine = [];
   const sc = load('camp5.concept', 'family'); state.concept = CONCEPTS.some(c => c.id === sc) ? sc : 'family';
   const sk = load('camp5.kind', 'tent'); state.kind = KINDS.some(k => k.id === sk) ? sk : 'tent';
-  $('dist').value = state.maxKm; $('distVal').textContent = state.maxKm; $('needElec').checked = state.needElec; $('needCar').checked = state.needCar; if (state.tent) $('tent').value = state.tent;
+  $('needElec').checked = state.needElec; $('needCar').checked = state.needCar; if (state.tent) $('tent').value = state.tent;
   renderControls(); renderHome(); renderMore(); updateFavNum();
   start();
 })();
