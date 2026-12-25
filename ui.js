@@ -273,7 +273,9 @@
       else if (s.allowed) feats.appendChild(it('check', '야영 가능', 'span', 'ft ok'));
       else if (s.gray) feats.appendChild(it('alert', '야영 허용 확인 필요', 'span', 'ft warn'));
       if (s.wc) feats.appendChild(it('check', '화장실', 'span', 'ft'));
-      if (s.tentOk === 'no') feats.appendChild(it('alert', '텐트 금지', 'span', 'ft warn')); else if (s.tentOk === 'ok') feats.appendChild(it('check', '그늘막 가능', 'span', 'ft ok'));
+      if (s.tentOk === 'no') feats.appendChild(it('alert', '텐트 금지', 'span', 'ft warn')); else if (s.tentOk === 'ok') feats.appendChild(it('check', '그늘막 가능', 'span', 'ft ok')); else if (s.tentOk === 'cond') feats.appendChild(it('alert', '그늘막 조건 있음', 'span', 'ft warn'));
+      const ask = s.kind === 'picnic' ? [s.tentOk ? '' : '그늘막', s.cookOk ? '' : '취사'].filter(Boolean).join('·') : '';
+      if (ask) feats.appendChild(it('info', ask + ' 확인 필요', 'span', 'ft')); // 모르는 건 모른다고 알려줘요
       if (s.cookOk === 'no') feats.appendChild(it('noflame', '취사 금지', 'span', 'ft warn'));
       if (s.kidsNote) feats.appendChild(it('swing', s.kidsNote, 'span', 'ft'));
     }
